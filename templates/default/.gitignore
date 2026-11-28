@@ -1,0 +1,5 @@
+.direnv/
+.envrc
+.c64-dev/
+build/
+result

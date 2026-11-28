@@ -1,0 +1,19 @@
+{
+  "skills": [
+    "../.c64-dev/retro-archaeology-skills/skills/6502-code-reuse",
+    "../.c64-dev/retro-archaeology-skills/skills/6502-commenting",
+    "../.c64-dev/retro-archaeology-skills/skills/6502-disassembly",
+    "../.c64-dev/retro-archaeology-skills/skills/6502-forth-reversing",
+    "../.c64-dev/retro-archaeology-skills/skills/6502-size-reduction",
+    "../.c64-dev/retro-archaeology-skills/skills/c64-basic-v2-rnd-analysis",
+    "../.c64-dev/retro-archaeology-skills/skills/c64-disk-preservation-cracking",
+    "../.c64-dev/retro-archaeology-skills/skills/c64-graphics-extraction",
+    "../.c64-dev/retro-archaeology-skills/skills/c64-music-extraction",
+    "../.c64-dev/retro-archaeology-skills/skills/c64-rom-reference",
+    "../.c64-dev/retro-archaeology-skills/skills/game-mechanics-reversing",
+    "../.c64-dev/retro-archaeology-skills/skills/pcode-disassembly",
+    "../.c64-dev/retrodebugger-skills",
+    "../.c64-dev/regenerator2000-skills",
+    "../skills"
+  ]
+}

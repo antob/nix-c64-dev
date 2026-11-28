@@ -29,7 +29,7 @@
       in
       {
         packages = {
-          c64-manpages = import ./docs/manpages.nix { inherit pkgs; };
+          c64-docs = import ./tools/c64-docs.nix { inherit pkgs; };
           c64-roms = import ./tools/c64-roms.nix { inherit pkgs; };
           c64ref = import ./tools/c64ref.nix { inherit pkgs; };
           dali = import ./tools/dali.nix { inherit pkgs; };
@@ -84,11 +84,33 @@
           KICKASS_JAR = "${p.kickassembler}/share/java/KickAss.jar";
           C64_ROM_DIR = "${p.c64-roms}";
           C64REF = "${p.c64ref}/share/c64ref";
+          C64_DOCS = "${p.c64-docs}/share/c64-docs";
 
+          # Projects from the template reference the skills through .c64-dev/
+          # (see .pi/settings.json). Store paths change on update, so the links are
+          # refreshed on every shell entry.
           shellHook = ''
-            export MANPATH="${p.c64-manpages}/share/man:''${MANPATH:-}"
+            export MANPATH="${p.c64-docs}/share/man:''${MANPATH:-}"
+            if [ -f .pi/settings.json ]; then
+              mkdir -p .c64-dev
+              ln -sfn ${p.retro-archaeology-skills} .c64-dev/retro-archaeology-skills
+              ln -sfn ${p.retrodebugger-skill}/share/retrodebugger/skills .c64-dev/retrodebugger-skills
+              ln -sfn ${p.regenerator2000-skills}/skills .c64-dev/regenerator2000-skills
+              ln -sfn ${p.c64ref}/share/c64ref .c64-dev/c64ref
+              ln -sfn ${p.c64-docs}/share/c64-docs .c64-dev/docs
+            fi
           '';
         };
       }
-    );
+    )
+    // {
+      templates.default = {
+        path = ./templates/default;
+        description = "C64 project with KickAssembler, emulators, MCP servers and agent skills";
+        welcomeText = ''
+          Run `direnv allow` (or `nix develop`), then `just build` and `just run`.
+          See AGENTS.md for the agent workflow.
+        '';
+      };
+    };
 }

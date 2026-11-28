@@ -1,0 +1,76 @@
+name := "main"
+release_name := "demo"
+disk_name := "demo"
+
+src_dir := "src"
+build_dir := "build"
+entry := src_dir / name + ".asm"
+prg := build_dir / name + ".prg"
+dbg := build_dir / name + ".dbg"
+vs := build_dir / name + ".vs"
+d64 := build_dir / name + ".d64"
+release_prg := build_dir / release_name + ".prg"
+release_d64 := build_dir / release_name + ".d64"
+
+# -debugdump writes the .dbg file for RetroDebugger, -vicesymbols the .vs labels for VICE.
+kickass_flags := "-debug -debugdump -vicesymbols -showmem"
+vice_flags := "-silent -sidenginemodel 256"
+rd_flags := "-wait 2500 -symbols " + vs + " -debuginfo " + dbg
+
+[private]
+default: build
+
+# Assemble src/main.asm into build/main.prg (+ .dbg, .vs)
+build:
+    mkdir -p {{ build_dir }}
+    kickass {{ kickass_flags }} {{ entry }} -o {{ prg }}
+
+# D64 with the PRG
+disk: build
+    cc1541 -n "{{ disk_name }}" -f {{ release_name }} -w {{ prg }} {{ d64 }}
+
+# Run in VICE (no MCP)
+run: build
+    x64sc {{ vice_flags }} {{ prg }} &
+
+# Run the D64 in VICE
+run-disk: disk
+    x64sc {{ vice_flags }} {{ d64 }} &
+
+# The retrodebugger MCP server (--mcp-live) connects once "WebSockets debugger
+# server" is enabled in RetroDebugger's Settings menu (saved, so only once).
+
+# RetroDebugger GUI with labels and debug info, for you and the agent
+debug: build
+    retrodebugger-devel {{ rd_flags }} -prg {{ prg }} -autojmp &
+
+alias rd := debug
+
+# RetroDebugger on the D64
+debug-disk: disk
+    retrodebugger-devel {{ rd_flags }} -d64 {{ d64 }} -autorundisk &
+
+# VICE with the MCP server on 127.0.0.1:6520 and labels loaded, for the agent
+vice-mcp: build
+    x64sc-mcp {{ vice_flags }} -mcpserver -moncommands {{ vs }} -autostart {{ prg }} &
+
+# Regenerator 2000 TUI on a binary, MCP server on 127.0.0.1:3000
+r2000 file:
+    regenerator2000 --mcp-server {{ file }}
+
+# Unpack a crunched PRG with unp64. Works on a copy in analysis/.
+unpack file *args:
+    mkdir -p analysis
+    cp -n {{ file }} analysis/
+    cd analysis && unp64 {{ file_name(file) }} {{ args }}
+
+# Crunched release PRG and D64
+release:
+    mkdir -p {{ build_dir }}
+    kickass {{ entry }} -o {{ release_prg }}
+    exomizer sfx basic -n {{ release_prg }} -o {{ release_prg }}
+    cc1541 -n "{{ disk_name }}" -f {{ release_name }} -w {{ release_prg }} {{ release_d64 }}
+
+# Remove build/
+clean:
+    rm -rf {{ build_dir }}

@@ -5,8 +5,8 @@ Some C64 development tools in a Nix flake
 ## Provided tools
 
 - bitmap2spr 0.1.0 (monochrome bitmap to sprite converter)
-- C64 man pages (6502 opcodes, section 99)
 - C64 ROMs (`c64-roms`, BASIC, KERNAL, chargen and 1541 DOS from nixpkgs VICE, under the names retro-archaeology-skills expects)
+- C64 docs (`c64-docs`): 6502 opcode man pages (section 99) and Christian Bauer's VIC-II article (2024-09-29 revision)
 - c64ref (mist64 reference: ROM disassemblies, memory map, KERNAL API, I/O registers), git 2026-11-28
 - Dali 0.3.5 from Bitfire v1.2
 - Exomizer 3.1.2 (from nixpkgs)
@@ -28,4 +28,48 @@ Some C64 development tools in a Nix flake
 VICE 3.10 (`x64sc`, `c1541`, `petcat`, `cartconv`), cc65 2.19, ACME 0.97, 64tass 1.60,
 xa 2.4.1, cc1541 4.2, sidplayfp 3.2.3, JRE 21, just, and Python 3 with Pillow, mido and py65.
 
-Environment: `KICKASS_JAR`, `C64_ROM_DIR`, `C64REF`, and `MANPATH` with the 6502 man pages.
+Environment: `KICKASS_JAR`, `C64_ROM_DIR`, `C64REF`, `C64_DOCS`, and `MANPATH` with the 6502 man pages.
+
+## New project
+
+```sh
+mkdir my-demo && cd my-demo && git init
+nix flake init -t github:antob/nix-c64-dev
+direnv allow            # builds the shell, creates .c64-dev/
+just build              # KickAssembler -> build/main.prg (+ .dbg, .vs)
+just run                # VICE
+```
+
+The template contains `flake.nix` (uses this flake's dev shell), `.envrc`, `justfile`,
+`AGENTS.md`, `.pi/settings.json` (skills), `.pi/mcp.json` (MCP servers), `.gitignore` and
+`src/main.asm`. Project-specific skills go in `skills/`.
+
+On shell entry the dev shell links the shared skills, c64ref and the docs into `.c64-dev/` (only in
+directories with `.pi/settings.json`). The links point into the Nix store and are refreshed
+on every entry.
+
+## Working with the agent
+
+1. Start the emulators the agent should use, from the project shell:
+   - `just debug` (alias `rd`): RetroDebugger devel with labels and debug info. Enable
+     "WebSockets debugger server" in its Settings menu once; the `retrodebugger` MCP entry
+     (`retrodebugger-devel --mcp-live`) bridges to it.
+   - `just vice-mcp`: `x64sc-mcp` with the MCP server on 127.0.0.1:6520, labels loaded.
+   - `just r2000 <file>`: Regenerator 2000 TUI on a binary, MCP server on 127.0.0.1:3000.
+2. Start `pi` in the project directory, inside the dev shell. Servers that are not running
+   show as disconnected and reconnect on the next call; `/mcp` toggles them per session.
+3. Ask in plain language.
+
+## Converting an existing project
+
+1. Replace `flake.nix` with the template's, keep project extras.
+2. Replace `.envrc` with `use flake`.
+3. Convert the build to the template's `justfile`, keep project settings (names, flags).
+4. Copy `.pi/`, `AGENTS.md`, `skills/` and the `.gitignore` entries from the template.
+5. `nix flake update`, `direnv allow`, `just build`.
+
+## Updating
+
+- In a project: `nix flake update c64-dev`. `.c64-dev/` is re-linked on the next shell entry.
+- Template changes do not propagate. Run `nix flake init -t github:antob/nix-c64-dev` in a
+  scratch directory and diff, or copy the changed files.

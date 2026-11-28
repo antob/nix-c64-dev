@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "retrodebugger": {
+      "command": "retrodebugger-devel",
+      "args": ["--mcp-live"],
+      "exposure": "codemode",
+      "description": "Live RetroDebugger (C64 VICE core): pause, step, breakpoints, memory, last access, timeline, 1541 drive, screenshots"
+    },
+    "vice": {
+      "url": "http://127.0.0.1:6520/mcp",
+      "exposure": "codemode",
+      "description": "Live VICE x64sc: breakpoints, memory, VIC/SID/CIA state, input, symbols, coverage, snapshots"
+    },
+    "regenerator2000": {
+      "url": "http://127.0.0.1:3000/mcp",
+      "exposure": "codemode",
+      "description": "Regenerator 2000 disassembly project: blocks, labels, comments, xrefs, export"
+    }
+  }
+}

@@ -6,8 +6,9 @@ Nix flake that packages C64 development tools. No application code lives here ex
 
 - `flake.nix`: one `packages` attrset and `devShells.default`, built per system with `flake-utils.eachDefaultSystem`. Each package is `import ./path { inherit pkgs; }`. The dev shell holds every package plus the nixpkgs tools a C64 project needs.
 - `tools/<name>.nix`: one derivation per tool, taking `{ pkgs }`. `tools/bitmap2spr/` is a directory because it ships its own script.
-- `docs/manpages/man99/*.99`: 6502 opcode man pages (section 99), packaged by `docs/manpages.nix`.
-- `README.md`: "Provided tools" list with versions. Update it when a tool version changes.
+- `docs/manpages/man99/*.99`: 6502 opcode man pages (section 99), packaged by `tools/c64-docs.nix`.
+- `templates/default/`: project template (`nix flake init -t`). Its `.pi/settings.json` lists skill paths under `.c64-dev/`, which the dev shell's `shellHook` links (only when `.pi/settings.json` exists in `$PWD`). Keep the link names in `flake.nix` and the paths in the template in sync. Upstream skill additions in retro-archaeology-skills must be added to that list by hand.
+- `README.md`: "Provided tools" list with versions, plus user docs for the template. Update it when a tool version changes.
 
 | Package | Source | Notes |
 |---|---|---|
@@ -23,11 +24,11 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `vice-mcp` | `barryw/vice-mcp` tag | `vice.overrideAttrs`, `sourceRoot = source/vice`, `--enable-mcp-server` with libmicrohttpd, GTK3 UI only. Every binary renamed to `<name>-mcp` (symlinks re-pointed) so stock `vice` stays in the dev shell |
 | `bitmap2spr` | local Python script | Pillow |
 | `c64-roms` | nixpkgs `vice` | symlink farm, `C64_ROM_DIR` |
+| `c64-docs` | `docs/manpages/` + fetched text documents | man pages in `share/man` (`MANPATH`), texts in `share/c64-docs/` (`C64_DOCS`, `.c64-dev/docs`). The VIC article URL is unversioned, so its hash breaks when the article is revised |
 | `c64ref` | `mist64/c64ref` master commit | source tree in `share/c64ref`, `C64REF` |
 | `retro-archaeology-skills` | `c64cryptoboy/retro-archaeology-skills` main commit | whole tree, scripts made executable for `patchShebangs`. `passthru.python` is the dev shell's Python |
 | `retrodebugger-devel` | `slajerek/RetroDebugger` + `MTEngineSDL`, both `devel` | see below. Binary `retrodebugger-devel` |
 | `retrodebugger-skill` | `retrodebugger-devel.src` | `docs/mcp/*.md` with frontmatter added. Separate so it does not rebuild RetroDebugger |
-| `c64-manpages` | local | |
 
 ## Commands
 
@@ -37,7 +38,14 @@ nix eval --raw .#packages.x86_64-linux.<package>.name
 nix flake update nixpkgs
 ```
 
-`nix eval` is the cheap way to check a change. Building RetroDebugger takes a long time (it compiles llama.cpp).
+`nix eval` is the cheap way to check a change.
+
+Test the template without pushing:
+
+```
+cd $(mktemp -d) && git init -q && nix flake init -t ~/Projects/C64/nix-c64-dev && git add -A
+nix develop --override-input c64-dev path:$HOME/Projects/C64/nix-c64-dev -c just build
+``` Building RetroDebugger takes a long time (it compiles llama.cpp).
 
 ## Updating a fetched source
 

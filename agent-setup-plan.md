@@ -1,6 +1,6 @@
 # Agent-driven C64 development: plan
 
-Status: Phases 1, 1b and 2 done. Sources inspected 2026-11-28.
+Status: Phases 1, 1b, 2 and 3 done. Sources inspected 2026-11-28.
 
 ## Decisions
 
@@ -78,7 +78,7 @@ Outputs:
 - `packages.<system>.<tool>`: every tool individually (own derivations and re-exported
   nixpkgs ones), for use outside the dev shell, e.g.
   `nix run github:antob/nix-c64-dev#retrodebugger`.
-- `devShells.<system>.default`: all tools, plus `KICKASS_JAR`, `MANPATH` (6502 man pages),
+- `devShells.<system>.default`: all tools, plus `KICKASS_JAR`, `MANPATH` (6502 man pages from `c64-docs`),
   `C64_ROM_DIR`, `C64REF`, and a shellHook that refreshes the `.c64-dev/` symlinks (skills,
   c64ref) in the project directory.
 - `templates.default`: the project skeleton (flake.nix, .envrc, justfile, AGENTS.md,
@@ -497,6 +497,41 @@ Done. All five packages build and are in the dev shell:
 - README: add the user-facing parts of "How this repo is used" (new project, agent
   workflow, converting, updating) once the template exists.
 
+#### Phase 3 result (2026-11-28)
+
+Done. `templates.default` in `flake.nix`, files in `templates/default/`. Differences from
+the plan above:
+
+- `.c64-dev/` links: `retro-archaeology-skills`, `retrodebugger-skills` and
+  `regenerator2000-skills` point at directories that contain the skill directories, so pi
+  discovers each skill under its own name. `c64ref` as planned. The shellHook only runs
+  when `.pi/settings.json` exists in `$PWD`, so `nix develop` elsewhere creates nothing.
+- `.pi/mcp.json` uses `retrodebugger-devel --mcp-live`. Regenerator 2000 HTTP :3000 is
+  confirmed (Phase 2).
+- `.envrc` is just `use flake`; nix-direnv is installed globally and already watches
+  `flake.nix`/`flake.lock`.
+- justfile: `debug` uses `retrodebugger-devel` (`-wait 2500 -symbols build/main.vs
+  -debuginfo build/main.dbg`), and `rd` is an alias of it. The WebSockets server is a saved
+  GUI setting with no CLI flag (`RunDebuggerServerWebSockets`, port 3563), so a separate
+  recipe would be identical. cp40y's `-layout 10` (c64debugger 0.64) is dropped.
+  `vice-mcp` uses `x64sc-mcp ... -mcpserver -moncommands build/main.vs -autostart`.
+  `unpack` copies the file into `analysis/` and runs unp64 there.
+- AGENTS.md: layout, recipes, emulator choice, reference locations, safety rules. The 6502
+  caution section is Phase 4.
+
+Verified in a scratch project (`--override-input c64-dev path:...`): `just build`, `disk`,
+`release`, and `unpack` on the exomizer release PRG (unpacked code identical to the
+original from $080e). The `.c64-dev/` links are created, and pi's own `loadSkills()` loads
+all 18 skills from the template's `.pi/settings.json` with no diagnostics. Not tested:
+GUI recipes and the MCP connections from pi (Phase 5).
+
+#### Added after Phase 3 (2026-11-28)
+
+- `c64-docs` package: Christian Bauer's VIC-II article (`share/c64-docs/vic-article.txt`,
+  `C64_DOCS`, `.c64-dev/docs`, one line in the template AGENTS.md) plus the 6502 man pages.
+  `c64-manpages` is removed; cp40y's `tools.c64-manpages` breaks until it is converted
+  (accepted). Phase 4: point `c64-dev-loop` at the article for raster timing work.
+
 ### Phase 4: own skills
 
 - `c64-dev-loop`: build, load into the running emulator, set breakpoints by label, check
@@ -539,7 +574,7 @@ None. All questions are answered under Decisions.
 
 ## Resume notes
 
-- Next step: Phase 3 (project template). Stop after it for review. Do not touch `~/Projects/C64/cp40y`
+- Next step: Phase 4 (own skills). Stop after it for review. Do not touch `~/Projects/C64/cp40y`
   (decision 12).
 - Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
   (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on
