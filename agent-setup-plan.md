@@ -1,6 +1,6 @@
 # Agent-driven C64 development: plan
 
-Status: Phase 1 done except the RetroDebugger `devel` switch (split out as Phase 1b). Sources inspected 2026-11-28.
+Status: Phase 1 and 1b done. Sources inspected 2026-11-28.
 
 ## Decisions
 
@@ -346,7 +346,14 @@ Done (2026-11-28):
 
 ### Phase 1b: RetroDebugger `devel`
 
-Not done. The devel build system is different from master:
+Done (2026-11-28) as a separate package `retrodebugger-devel` with binary
+`retrodebugger-devel`; master stays as `retrodebugger`. Both are in the dev shell. Phase 3's
+`.pi/mcp.json` must use `retrodebugger-devel --mcp-live`. `retrodebugger-skill` is built from
+the devel source. Build notes are in `AGENTS.md` (RetroDebugger devel). Verified: no
+missing libraries, `--mcp-headless` lists 53 tools including the devel ones. GUI and
+`--mcp-live` not tested yet (Phase 5).
+
+Original findings:
 
 - `MTENGINE_REF` = `origin/devel`. MTEngineSDL `devel` head is `9f6d9f7` (2026-10-29),
   which matches RD devel `82a8988` (2026-11-04).
@@ -436,7 +443,7 @@ the dev shell, and a README line.
   {
     "mcpServers": {
       "retrodebugger": {
-        "command": "retrodebugger",
+        "command": "retrodebugger-devel",
         "args": ["--mcp-live"],
         "exposure": "codemode",
         "description": "Live RetroDebugger (C64 VICE core): pause, step, breakpoints, memory, screenshots"
@@ -510,7 +517,7 @@ None. All questions are answered under Decisions.
 
 ## Resume notes
 
-- Next step: review Phase 1, then Phase 1b (RetroDebugger devel). Stop after each for review. Do not touch `~/Projects/C64/cp40y`
+- Next step: Phase 2. Stop after it for review. Do not touch `~/Projects/C64/cp40y`
   (decision 12).
 - Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
   (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on

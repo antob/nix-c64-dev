@@ -32,9 +32,11 @@
           kickassembler = import ./tools/kickassembler.nix { inherit pkgs; };
           retro-archaeology-skills = import ./tools/retro-archaeology-skills.nix { inherit pkgs; };
           retrodebugger = import ./tools/retrodebugger.nix { inherit pkgs; };
+          retrodebugger-devel = import ./tools/retrodebugger-devel.nix { inherit pkgs; };
+          # Built from the devel source, which documents the devel-only MCP tools.
           retrodebugger-skill = import ./tools/retrodebugger-skill.nix {
             inherit pkgs;
-            inherit (p) retrodebugger;
+            retrodebugger = p.retrodebugger-devel;
           };
           spindle = import ./tools/spindle.nix { inherit pkgs; };
         };
@@ -49,6 +51,7 @@
             p.exomizer
             p.kickassembler
             p.retrodebugger
+            p.retrodebugger-devel
             p.spindle
           ]
           ++ (with pkgs; [

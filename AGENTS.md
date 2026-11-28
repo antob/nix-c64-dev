@@ -20,7 +20,8 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `c64-roms` | nixpkgs `vice` | symlink farm, `C64_ROM_DIR` |
 | `c64ref` | `mist64/c64ref` master commit | source tree in `share/c64ref`, `C64REF` |
 | `retro-archaeology-skills` | `c64cryptoboy/retro-archaeology-skills` main commit | whole tree, scripts made executable for `patchShebangs`. `passthru.python` is the dev shell's Python |
-| `retrodebugger-skill` | `retrodebugger.src` | `docs/mcp/*.md` with frontmatter added. Separate so it does not rebuild RetroDebugger |
+| `retrodebugger-devel` | `slajerek/RetroDebugger` + `MTEngineSDL`, both `devel` | see below. Binary `retrodebugger-devel` |
+| `retrodebugger-skill` | `retrodebugger-devel.src` | `docs/mcp/*.md` with frontmatter added. Separate so it does not rebuild RetroDebugger |
 | `c64-manpages` | local | |
 
 ## Commands
@@ -60,6 +61,19 @@ Things learned during the 1.0 upgrade:
 - Upstream uses `gcc13Stdenv`. Upstream commits mention fixes for GCC 13+, so check them when a build fails on compiler errors.
 - `sysprof-capture-4 not found` warnings from pkg-config are harmless.
 - Useful upstream sources: `build-linux.sh` (build order and cmake flags), `CMakeLists.txt` `target_link_libraries(retrodebugger ...)` (which engine archives are required), MTEngineSDL `.gitmodules`.
+
+## RetroDebugger devel
+
+`tools/retrodebugger-devel.nix` is one derivation. The devel branch uses MTEngineSDL's app-build driver instead of the master build:
+
+- RetroDebugger `build-linux.sh` execs `MTEngineSDL/tools/appbuild/app-build-linux.sh`. It resolves capabilities from RetroDebugger's `mtengine.caps` with `tools/mtcaps/mtcaps.py`, builds the dependencies (vendored SDL3 and uSockets, libjpeg-turbo) and the engine under `MTENGINE_BUILD_ROOT`, then the app. The derivation runs the stub unchanged with `--release --logs off --symbols off`.
+- `MTENGINE_REF` is `origin/devel`. Bump RetroDebugger and MTEngineSDL `devel` together.
+- The capability set turns off llama.cpp, mbedTLS, FTXUI and ffmpeg, so no submodules are fetched.
+- mtcaps and the driver call git for the engine revision, so `postPatch` makes both trees single-commit repos.
+- libjpeg-turbo is downloaded by `platform/Linux/build-jpeg.sh`. It is prefetched and copied to `$MTENGINE_BUILD_ROOT/_deps/work/jpeg/downloads/`. Take the version and SHA-256 from that script when bumping.
+- uSockets is built with `-flto`; plain `ar` from nixpkgs does not load the LTO plugin, so `build-usockets.sh` is patched to `make AR=gcc-ar`. Symptom without it: undefined `us_*` references at the final link.
+- SDL3 is static with `SDL_DEPS_SHARED` on, so it dlopens X11, Wayland, PulseAudio and others. These are in `runtimeDependencies` so autoPatchelf adds them to the RPATH. SDL3's `.note.dlopen` also lists `libsteam_api.so` and `libGLES_CM.so.1`, which are ignored.
+- Quick check without a window: pipe `initialize`, `notifications/initialized` and `tools/list` JSON-RPC lines into `retrodebugger-devel --mcp-headless`.
 
 ### Runtime crash: nixpkgs vs host Mesa
 

@@ -12,8 +12,9 @@ Some C64 development tools in a Nix flake
 - Exomizer 3.1.2 (from nixpkgs)
 - Kick Assembler 5.25
 - retro-archaeology-skills (agent skills for 6502/C64 reverse engineering), git 2026-11-22
-- RetroDebugger v1.0.0
-- RetroDebugger MCP skill (`retrodebugger-skill`, from the RetroDebugger source)
+- RetroDebugger v1.0.0 (master, `retrodebugger`)
+- RetroDebugger devel 2026-11-04 (`retrodebugger-devel`, binary `retrodebugger-devel`, extra MCP tools: timeline, memory last access, disk and 1541 drive)
+- RetroDebugger MCP skill (`retrodebugger-skill`, from the devel source)
 - Spindle 3.1
 
 ## Dev shell
