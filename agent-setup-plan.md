@@ -1,0 +1,499 @@
+# Agent-driven C64 development: plan
+
+Status: investigation done, decisions made, nothing implemented. Sources inspected 2026-11-28.
+
+## Decisions
+
+1. KickAssembler is the template default.
+2. The vice-mcp fork is acceptable.
+3. Skills and MCP config per project, via the template.
+4. direnv is used.
+5. RetroDebugger tracks the `devel` branch.
+6. No container. pi-automode is the guard.
+7. just instead of make: the template has a `justfile`, cp40y's Makefile gets converted.
+8. Plain `mkShell` instead of devenv (confirmed). devenv in cp40y only uses
+   `packages` and `enterShell`, both plain `mkShell` features. Its extras (processes via
+   `devenv up`, services, git hooks, languages) are unused, and the GUI emulators are
+   better started on demand by just recipes. Cost of devenv: two extra inputs plus a
+   cachix substituter, `--no-pure-eval` (impure, slower eval), `.devenv/` state, and
+   nixpkgs pinned to `devenv-nixpkgs/rolling`, which `nix-c64-dev` then follows.
+9. Include all recommended additional tools: Regenerator 2000 (with its template skills),
+   c64ref, unp64, 64tass/ACME/ca65/xa, cc1541, sidplayfp.
+10. Of the optional tools only png2prg is included. sim6502, Ghidra/ReVa, GoatTracker,
+    Ultimate 64 MCP, nibtools/opencbm are skipped.
+11. Done: `tools/exomizer.nix` removed, `packages.exomizer` now re-exports nixpkgs
+    `exomizer` (same version 3.1.2, also ships `exobasic`), so consumers keep using
+    `tools.exomizer`. nixpkgs marks it unfree, so `flake.nix` imports nixpkgs with an
+    `allowUnfreePredicate` limited to `exomizer`; consumers need no unfree config.
+    Rule going forward: every tool a C64 project needs is exported by this flake (as a
+    package and in the dev shell), including plain nixpkgs ones.
+12. cp40y is not touched during this work. It is converted after the template is done.
+
+## Reference project: `~/Projects/C64/cp40y`
+
+Typical pre-agent project, to be converted after the template exists.
+
+- `flake.nix`: devenv (`cachix/devenv-nixpkgs/rolling`), `nix-c64-dev` as input with
+  `nixpkgs.follows`. Packages: `vice`, `jre`, `cc1541`, `c64-debugger` (nixpkgs),
+  `kickassembler`, `retrodebugger`, `exomizer`. `enterShell` exports `KICKASSJAR` and
+  `MANPATH` (c64-manpages).
+- `.envrc` is gitignored (and blocked from agent reads by pi-automode's `.env*` rule).
+- `Makefile`: `build`, `run` (x64sc), `debug` (c64debugger with `-debuginfo` and
+  `-autojmp`), `disk`/`run-disk`/`debug-disk` (cc1541), `release` (exomizer sfx + D64),
+  `clean`. KickAssembler flags `-debug -debugdump -showmem`, entry `src/main.asm`, output
+  `build/`.
+- `.vscode/settings.json` for the VS Code KickAssembler extension (debugger
+  c64debugger with `-symbols` from `-vicesymbols` output).
+- `src/main.asm` + `macros.asm`, `assets/music/*.sid` loaded with `LoadSid`. Raster IRQ
+  demo style code.
+
+Consequences for the template:
+
+- Convert the Makefile to a `justfile` (decision 7). Same recipe names: `build`, `run`,
+  `debug`, `disk`, `run-disk`, `debug-disk`, `release`, `clean`. just has no file-based
+  rebuild, so recipes that need the PRG depend on `build`; KickAssembler is fast enough.
+- devenv vs plain `mkShell`: see decision 8. Put the dev shell in this flake
+  (`devShells.default`) so project flakes stay a few lines.
+- Add `-vicesymbols` to the KickAssembler flags so VICE gets labels, keep `-debugdump`
+  for RetroDebugger.
+- Replace `c64debugger` (nixpkgs, old) with our `retrodebugger` in `debug` targets, and
+  add `-symbols`/`-debuginfo` so labels show up in MCP disassembly.
+- New targets: `rd` (RetroDebugger GUI for the agent, WebSockets server on),
+  `vice-mcp` (`x64sc -mcpserver -moncommands build/main.vs -autostart build/main.prg`).
+  Existing `run`/`debug` stay as they are.
+- Template ships `.envrc` (tracked in this repo under `templates/default/`, copied by
+  `nix flake init`, gitignored in the project as today). With `mkShell` it shrinks to the
+  nix-direnv bootstrap, `watch_file flake.nix flake.lock` and `use flake`.
+
+## How this repo is used (target state)
+
+This flake is the single dependency of every C64 project. A project does not list tools
+itself; it takes the dev shell, skills and agent config from here.
+
+Outputs:
+
+- `packages.<system>.<tool>`: every tool individually (own derivations and re-exported
+  nixpkgs ones), for use outside the dev shell, e.g.
+  `nix run github:antob/nix-c64-dev#retrodebugger`.
+- `devShells.<system>.default`: all tools, plus `KICKASSJAR`, `MANPATH` (6502 man pages),
+  `C64_ROM_DIR`, `C64REF`, and a shellHook that refreshes the `.c64-dev/` symlinks (skills,
+  c64ref) in the project directory.
+- `templates.default`: the project skeleton (flake.nix, .envrc, justfile, AGENTS.md,
+  .pi/settings.json, .pi/mcp.json, .gitignore, src/main.asm).
+
+### New project
+
+```sh
+mkdir my-demo && cd my-demo && git init
+nix flake init -t github:antob/nix-c64-dev
+direnv allow            # builds the shell, creates .c64-dev/
+just build              # KickAssembler -> build/main.prg (+ .dbg, .vs)
+just run                # x64sc, no agent involved
+```
+
+The project `flake.nix` is a few lines: one input (`c64-dev`, with its own nixpkgs) and
+`devShells.default = c64-dev.devShells.${system}.default` (or `mkShell { inputsFrom = ...;
+packages = [ extras ]; }` when a project needs more).
+
+### Working with the agent
+
+1. Start the emulator(s) you want the agent to use, from the project shell:
+   - `just rd`: RetroDebugger GUI with the program and debug info loaded, WebSockets
+     server on. pi's `retrodebugger` MCP entry bridges to it (`--mcp-live`).
+   - `just vice-mcp`: x64sc with the MCP server on :6520, labels loaded.
+   - `just r2000 <file>`: Regenerator 2000 on a binary, MCP server on.
+2. Start `pi` in the project directory (inside the direnv shell, so MCP commands resolve).
+   Servers that are not running show as disconnected and reconnect on the next call;
+   `/mcp` enables or disables them per session.
+3. Ask in plain language. Skills are picked up from `.pi/settings.json`; project-specific
+   skills go in `skills/` in the project.
+
+Typical development loop: edit source, the agent runs `just build`, loads into the running
+emulator, breaks on labels, checks registers, memory and screenshots, iterates.
+
+Typical reverse engineering flow: originals in `originals/` (read-only), `just unpack`
+(unp64), offline disassembly with the skills and Regenerator 2000, then targeted live
+questions in RetroDebugger (last access, timeline, drive) or VICE (coverage, chip state,
+frame stepping). Derived output goes to `analysis/`.
+
+### Converting an existing project (e.g. cp40y)
+
+1. Replace `flake.nix` with the template's, drop devenv inputs, keep project extras.
+2. Replace `.envrc` with the template's (`use flake`).
+3. Convert the Makefile to the template's justfile, keep project-specific settings (disk
+   name, release name).
+4. Copy `.pi/`, `AGENTS.md`, `.gitignore` entries (`.c64-dev/`, `.direnv/`) from the
+   template.
+5. `nix flake update`, `direnv allow`, `just build`.
+
+### Updating
+
+- In a project: `nix flake update c64-dev`. The shellHook re-points `.c64-dev/` to the new
+  store paths on the next shell entry.
+- Template changes (new recipes, MCP entries, skill list) do not propagate automatically.
+  Re-run `nix flake init -t` in a scratch dir and diff, or copy the changed files.
+
+### Maintaining this repo
+
+- Add a tool: `tools/<name>.nix` (or re-export from nixpkgs), add to `packages`, the dev
+  shell and the README tool list.
+- Bump a pinned source: follow the hash procedure in `AGENTS.md`. RetroDebugger `devel`
+  and MTEngineSDL must be bumped together.
+- Bump retro-archaeology-skills or regenerator2000-template: check for new or removed
+  skills and update the template's `.pi/settings.json` list.
+- Check cheaply with `nix eval`, build the heavy ones (`retrodebugger`, `vice-mcp`)
+  only when needed.
+
+## Goal
+
+Use this flake as the single source for a pi agent setup that can build, run, debug and
+reverse engineer C64 programs and demos: tools, emulators with MCP servers, and skills.
+
+## Findings
+
+### RetroDebugger MCP (already in our build)
+
+- Our pinned rev `73e1342` is current upstream master and already contains the MCP server
+  (`src/Remote/MCP/CMCPServer.cpp`). No build change needed.
+- Transport is stdio JSON-RPC. Three modes:
+  - `--mcp-server`: GUI app with its own stdio MCP. The MCP client owns the process.
+  - `--mcp-headless`: same, no window.
+  - `--mcp-live`: windowless stdio bridge that connects over WebSocket to an already running
+    GUI (`127.0.0.1:3563/stream`, override with `--host/--port/--path`). The GUI must have
+    "WebSockets debugger server" enabled in settings (persisted in `~/.RetroDebugger/`).
+- ~45 tools: `retro_load`, `retro_pause/continue/reset`, step instruction/cycle/subroutine,
+  breakpoints, memory breakpoints, watches, `retro_memory_read/write/search`,
+  `retro_search_pattern`, `retro_disassemble` (with labels), `retro_assemble`,
+  `retro_code_map` (executed-code tracking), `retro_screenshot`, joystick/key input,
+  snapshots, cycle/frame counters, warp. VIC/SID/CIA/1541 registers are WebSocket-only, not
+  MCP tools yet.
+- Skill: `docs/mcp/retrodebugger-mcp-skill.md` in the RetroDebugger source. Can be installed
+  from our derivation's `src`.
+- No MCP tool for loading symbols. Symbols come from the CLI at GUI launch: `-symbols`,
+  `-debuginfo` (KickAssembler `-debugdump`), `-breakpoints`, `-prg`, `-d64`, `-autojmp`.
+- The `devel` branch (`82a8988`, 2026-11-04) has 10 more MCP tools, mostly contributed by
+  the talk author's harness: `retro_timeline` (rewind to a retained frame),
+  `retro_memory_last_access` (when was this address last read/written, the feature the
+  talk cites as the reason to pick RetroDebugger over VICE), `retro_disk_attach/detach`,
+  `retro_disk_directory`, `retro_drive_dos_status`, `retro_drive1541_state/pause/run_until`,
+  `retro_shutdown`. Docs in `docs/mcp/` and `docs/mcp-server/`. Master lacks all of them.
+  Pinning `devel` is worth it for reverse engineering (disk protection work especially).
+
+### VICE
+
+- Upstream VICE (nixpkgs `vice` 3.10) has no MCP. It has the binary monitor
+  (`-binarymonitor`, port 6502) and the text remote monitor (`-remotemonitor`, port 6510).
+- `barryw/vice-mcp`: fork of the VICE SVN mirror with an MCP server compiled in
+  (`--enable-mcp-server`, needs libmicrohttpd). Streamable HTTP at
+  `http://127.0.0.1:6520/mcp`, started with `x64sc -mcpserver`. 62 tools: execution,
+  run_until, frame advance, registers, banked memory, search/compare/fill, checkpoints with
+  conditions and groups, coverage map, sprite/VIC-II/SID/CIA state, disk attach/list/sector
+  read, autostart, screenshots, keyboard matrix/joystick/paddle, symbols load/lookup
+  (KickAssembler and VICE label files), backtrace, cycle stopwatch, snapshots. Active
+  (last push 2026-11-14, release v4.0.0 with Linux GUI and headless zips), small project
+  (7 stars), goal is upstreaming. Also used by `barryw/sim6502` (6502 unit tests on VICE).
+- `nutshot2000/vice64-mcp`: Node stdio MCP over the upstream binary monitor. Works with
+  stock VICE but has 0 stars, and real key presses are Windows only. Fallback only.
+
+### retro-archaeology-skills (David Youd, CRX 2026 talk)
+
+- Built with pi. Harness agnostic `SKILL.md` directories plus Python 3.10+ helpers in
+  `shared/6502/` (dis6502, cfg6502, cpu6502, decode-loop) and per-skill scripts.
+- Skills: 6502-disassembly, 6502-commenting, 6502-code-reuse, 6502-size-reduction,
+  6502-forth-reversing, c64-graphics-extraction, c64-music-extraction,
+  game-mechanics-reversing, pcode-disassembly, c64-disk-preservation-cracking,
+  c64-rom-reference, c64-basic-v2-rnd-analysis, retrodebugger-windows-build (not needed).
+- Must stay an intact tree: skills reference `shared/6502/` by relative path.
+- ROMs: `C64_ROM_DIR` env var, expects `basic.bin`, `kernal.bin` (rev 3), `chargen.bin`,
+  `dos1541.bin` (325302-01+901229-05). The Windows VICE ROM import doc is unnecessary on
+  Nix: the same files ship in nixpkgs `vice` under `share/vice/`.
+- Optional deps: Pillow (GIF export), ca65/ld65 (cc65), LilyPond, gcc. VICE `x64sc` is used
+  for VSF snapshots (graphics extraction) and `-debugcart`/`-limitcycles` headless runs
+  (music extraction).
+
+### pi side
+
+- pi 1.6 has built-in MCP. Config: `~/.pi/agent/mcp.json` or project `.pi/mcp.json`
+  (trusted projects). stdio and streamable HTTP. Exposure `codemode` (default), `deferred`,
+  `direct`. `/mcp` toggles servers per session.
+- pi connects every enabled server at session start. So `--mcp-server` would open a
+  RetroDebugger window for every pi session. Use `--mcp-live` (bridge to a GUI you start
+  yourself) instead. An HTTP server that is not running just shows as disconnected and
+  reconnects on next call.
+- Skills: `.agents/skills/` (project, discovered recursively) or `skills: [...]` paths in
+  `.pi/settings.json`.
+- Note: `~/.pi/agent/package.json` pins pi 1.5.2, the global binary is 1.6.0.
+
+### Takeaways from the CRX 2026 talk
+
+- Setup in the talk: pi in a Docker container (prompt injection risk from disk images and
+  web pages), RetroDebugger on the host, a self-written pi extension plus proxy bridging
+  them. Not published; the author says to let the agent build its own. We avoid this with
+  pi's built-in MCP and no container. Sandboxing is an open decision (pi-automode is the
+  current guard).
+- Recommended pi setup: codemode and tool search on (already the case here), session
+  search, web access, a context compression extension.
+- Headless RetroDebugger for unattended runs, GUI when you want to watch (he switched for
+  the game-playing work, and it helped debug MCP issues). `--mcp-live` gives us the GUI
+  variant; `--mcp-headless` the other.
+- Helpers the harness ended up writing, because per-character MCP calls were slow or
+  repeated reasoning wasted tokens: keyboard buffer injector, memory range compare, D64
+  creator, D64 directory reader, screen text reader (screen codes to text, VIC bank aware),
+  READY prompt detector using a breakpoint instead of screenshots. Some are now RD devel
+  tools or vice-mcp tools; the rest belong in our own skill as scripts.
+- Snapshot after long loads, restore to that baseline between experiments.
+- Offline first: disassembly, deobfuscation (XOR/subtract loops emulated by a 6502 core),
+  decompilers. MCP round trips are slow, so live emulation is for targeted questions.
+- Models are over-cautious on 6502 work (register clobbering, BCD mode, unlikely control
+  flow). Project AGENTS.md should tell it to assume normal programming practice and not
+  chase every uncertainty.
+- Real-time games: "make the game wait for the AI". Run N frames with fixed input, pause,
+  decide, repeat. vice-mcp `vice.frame.advance` + joystick fits directly.
+- Real hardware (Ultimate 64 / Ultimate II+) can be MCP controlled too. Out of scope for
+  now.
+- His harness had a skill for writing RetroDebugger PRs (motivation first, repro steps,
+  never touch CI tests or others' docs). Worth copying if we start contributing.
+
+### Other related tools (researched 2026-11-28)
+
+Versions are from this flake's nixpkgs (`nix eval`) unless marked as upstream.
+
+Included (decisions 9 and 10):
+
+| Tool | What it adds | Source |
+|---|---|---|
+| Regenerator 2000 | Interactive 6502 disassembler focused on Commodore machines (TUI, xrefs, undo). MCP server (stdio `--mcp-server-stdio` or HTTP :3000), headless batch mode, live VICE binary-monitor connection, reads PRG/D64/T64/CRT/VSF, imports/exports VICE labels, exports `.asm` for KickAssembler/64tass/ACME/ca65 with `--verify` round-trip assemble and compare. Companion `regenerator2000-template` repo ships five agent skills (`r2000-analyze-program/blocks/routine/symbol/basic`). Fills the gap between the Python disassembly scripts and a persistent, editable disassembly project. | upstream Rust, Apache-2.0, v1.0.0-beta0 (2026-11-21), 165 stars. Not in nixpkgs: `buildRustPackage` |
+| c64ref (mist64) | Machine-readable reference: commented KERNAL/BASIC ROM disassemblies from several sources, memory map, KERNAL API, I/O registers, 6502 opcodes, charset, colours. Plain text, so the agent can grep it locally instead of the web. | upstream, BSD-2, active. Package as a source tree |
+| unp64 | Generic unpacker for crunched/packed PRGs (Exomizer, ByteBoiler and many cracker packers). First step for most demos and cracked releases before disassembly. | upstream C, mirror `ricardoquesada/unp64` (has Linux release builds). Not in nixpkgs |
+| 64tass, ACME, ca65/ld65, xa | Extra assemblers. Needed for Regenerator 2000 `--verify`, the retro-archaeology examples (ca65) and Spindle (xa). KickAssembler stays the default. | nixpkgs: `_64tass` 1.60, `acme` 0.97, `cc65` 2.19, `xa` 2.4.1 |
+| cc1541 | D64 creation already used by cp40y. | nixpkgs 4.2 |
+| sidplayfp | Headless SID playback and WAV rendering, to check music without the emulator. | nixpkgs 3.2.3 |
+| png2prg | Converts PNG to Koala/hires/charset/sprites with proper C64 colour handling. Overlaps `bitmap2spr` for sprites. | upstream Go (`staD020/png2prg`), 27 stars, no licence file in repo. Not in nixpkgs: `buildGoModule` |
+
+Skipped (decision 10):
+
+| Tool | Why optional | Source |
+|---|---|---|
+| sim6502 | 6502 unit tests in a DSL, with a VICE MCP backend among six. Good for regression tests of routines. Needs .NET. | upstream C#, GPL-3.0, 14 stars |
+| Ghidra + ReVa | Ghidra has a 6502 processor module; ReVa is an MCP server for Ghidra. Strong xref/graph tooling but heavy, and its 6502 decompiler output is weak. Regenerator 2000 covers C64 work better. | nixpkgs `ghidra` 12.2, `ghidra-extensions.reva` 7.3.2 |
+| GoatTracker | SID music editor. Only if you compose in-project. | nixpkgs 2.77 |
+| Ultimate 64 MCP servers | Control real C64 Ultimate / Ultimate II+ hardware over its REST API (several implementations, e.g. `Martijn-DevRev/Ultimate64MCP`, `fechols/c64umcp`). Only with that hardware. | upstream |
+| nibtools, opencbm | Real disk preservation with a ZoomFloppy (as in the talk). Only with that hardware. | nixpkgs |
+
+Cleanup found along the way:
+
+- `tools/exomizer.nix` builds 3.1.2, the same version as nixpkgs `exomizer`. Dropped
+  (decision 11).
+- cp40y uses nixpkgs `c64-debugger` (0.64.58.6). Superseded by our `retrodebugger`; handled
+  when cp40y is converted.
+
+## Architecture
+
+```
+C64 project repo (yours)
+  flake.nix  -> inputs.c64-dev = this flake; devShell = c64-dev.devShells.default
+  .envrc     -> use flake (creates .c64-dev/ symlinks to store paths)
+  .pi/mcp.json, .pi/settings.json, AGENTS.md, justfile
+       |
+       +-- pi agent
+             skills: retro-archaeology-skills, retrodebugger-mcp, r2000-*, c64-dev-loop (ours)
+             MCP: retrodebugger (stdio, --mcp-live bridge)  -> RetroDebugger GUI you run
+                  vice (http :6520)                         -> x64sc -mcpserver you run
+                  regenerator2000 (http :3000 or stdio)     -> disassembly project
+             bash: kickass, 64tass, acme, ca65, xa, exomizer, dali, unp64, c1541, cc1541,
+                   petcat, sidplayfp, png2prg, python helpers
+             docs: c64ref (grep-able local reference)
+```
+
+## Phases
+
+### Phase 1: tools and skills in the flake
+
+- `vice` (nixpkgs) in the dev shell: `x64sc`, `c1541`, `petcat`, `cartconv`.
+- From nixpkgs: `cc65`, `acme`, `_64tass`, `xa`, `cc1541`, `exomizer`, `sidplayfp`, `jre`
+  (KickAssembler), `just`, `python3.withPackages (ps: [ ps.pillow ])`. Optional: `lilypond`.
+- exomizer is already done (decision 11). The dev shell uses `self.packages.exomizer`.
+- `tools/c64ref.nix`: `mist64/c64ref` source tree at a pinned rev, installed under
+  `$out/share/c64ref`. Export `C64REF` in the shell and mention it in the project AGENTS.md.
+- `tools/retro-archaeology-skills.nix`: `fetchFromGitHub` at a pinned rev
+  (`d54422f`, 2026-11-22), copy the whole tree to `$out`, `patchShebangs`.
+- `tools/c64-roms.nix`: symlink farm from `${pkgs.vice}/share/vice/{C64,DRIVES}` to the four
+  expected names. Export `C64_ROM_DIR` in the shell. Verify with the skill's
+  `rom-tool.py verify` (hash pinned).
+- `retrodebugger`: switch RetroDebugger (and a matching MTEngineSDL commit) to the `devel`
+  branch for the timeline, last-access and disk/drive tools. Also install
+  `docs/mcp/retrodebugger-mcp-skill.md` (plus `timeline-navigation.md`, `drive1541.md`,
+  `dos-status.md` as references) as
+  `$out/share/retrodebugger/skills/retrodebugger-mcp/SKILL.md` (add frontmatter in
+  `postInstall`, the upstream file has none).
+- `devShells.default` with all of the above.
+
+### Phase 2: source-built packages
+
+New derivations that are not in nixpkgs. Each gets a `packages.<name>` entry, goes into
+the dev shell, and a README line.
+
+- `tools/regenerator2000.nix`: `rustPlatform.buildRustPackage` from
+  `ricardoquesada/regenerator2000` at tag `v1.0.0-beta0` (or newer), `cargoHash` via
+  fakeHash. Check its README and docs for runtime needs (assemblers for `--verify` are on
+  PATH from Phase 1).
+- `tools/regenerator2000-skills.nix`: `ricardoquesada/regenerator2000-template` at a pinned
+  rev, install `.agent/skills/r2000-*` to `$out/skills/`. Also read its `.mcp.json` and
+  `.agent/agents/*.md` to decide which MCP mode the template uses (TUI with
+  `--mcp-server` on HTTP :3000 so you and the agent share one project, or
+  `--mcp-server-stdio`; stdio would be spawned at every pi session start, see pi MCP
+  notes).
+- `tools/unp64.nix`: build from source (`ricardoquesada/unp64` mirror, C, check its
+  build system and licence). Fallback: the mirror's Linux release binary.
+- `tools/png2prg.nix`: `buildGoModule` from `staD020/png2prg` at a tag, `vendorHash` via
+  fakeHash. No licence file upstream: set `meta.license = lib.licenses.unfree` or check
+  again before packaging.
+
+#### vice-mcp
+
+- `tools/vice-mcp.nix` as `pkgs.vice.overrideAttrs`: `src` = `barryw/vice-mcp` at a tag,
+  add `libmicrohttpd`, add `--enable-mcp-server`. Upstream fork keeps generated
+  `configure` in git, so no autogen. Expect some fiddling with the nixpkgs vice build
+  (it uses an SVN tarball layout; the fork has `vice/` as a subdirectory, so set
+  `sourceRoot`).
+- Ship as a separate binary name or a separate package so stock `vice` stays available.
+- Fallback if the build is painful: package the prebuilt Linux zip, or use vice64-mcp
+  against stock VICE's binary monitor.
+
+### Phase 3: project template
+
+`templates.default` in this flake, used with `nix flake init -t <this-flake>`:
+
+- `flake.nix` using this flake's dev shell.
+- `.envrc` + shellHook that creates `.c64-dev/retro-archaeology-skills`,
+  `.c64-dev/retrodebugger-skill`, `.c64-dev/regenerator2000-skills` and `.c64-dev/c64ref`
+  symlinks (store paths change on update, the symlinks are
+  regenerated; `.c64-dev/` is gitignored).
+- `.pi/settings.json`:
+  ```json
+  {
+    "skills": [
+      "../.c64-dev/retro-archaeology-skills/skills/6502-code-reuse",
+      "../.c64-dev/retro-archaeology-skills/skills/6502-commenting",
+      "../.c64-dev/retro-archaeology-skills/skills/6502-disassembly",
+      "../.c64-dev/retro-archaeology-skills/skills/6502-forth-reversing",
+      "../.c64-dev/retro-archaeology-skills/skills/6502-size-reduction",
+      "../.c64-dev/retro-archaeology-skills/skills/c64-basic-v2-rnd-analysis",
+      "../.c64-dev/retro-archaeology-skills/skills/c64-disk-preservation-cracking",
+      "../.c64-dev/retro-archaeology-skills/skills/c64-graphics-extraction",
+      "../.c64-dev/retro-archaeology-skills/skills/c64-music-extraction",
+      "../.c64-dev/retro-archaeology-skills/skills/c64-rom-reference",
+      "../.c64-dev/retro-archaeology-skills/skills/game-mechanics-reversing",
+      "../.c64-dev/retro-archaeology-skills/skills/pcode-disassembly",
+      "../.c64-dev/retrodebugger-skill",
+      "../.c64-dev/regenerator2000-skills",
+      "../skills"
+    ]
+  }
+  ```
+  `retrodebugger-windows-build` is left out on purpose. New upstream skills must be added
+  here by hand when the pin is bumped.
+- `.pi/mcp.json`:
+  ```json
+  {
+    "mcpServers": {
+      "retrodebugger": {
+        "command": "retrodebugger",
+        "args": ["--mcp-live"],
+        "exposure": "codemode",
+        "description": "Live RetroDebugger (C64 VICE core): pause, step, breakpoints, memory, screenshots"
+      },
+      "vice": {
+        "url": "http://127.0.0.1:6520/mcp",
+        "exposure": "codemode",
+        "description": "Live VICE x64sc: breakpoints, memory, VIC/SID/CIA state, input, symbols, snapshots"
+      },
+      "regenerator2000": {
+        "url": "http://127.0.0.1:3000/mcp",
+        "exposure": "codemode",
+        "description": "Regenerator 2000 disassembly project: blocks, labels, comments, xrefs, export"
+      }
+    }
+  }
+  ```
+  The regenerator2000 entry (URL path, HTTP vs stdio) is provisional until Phase 2 checks
+  the template's `.mcp.json`.
+  pi must be started inside the dev shell so `retrodebugger` resolves, or use absolute
+  store paths written by the shellHook.
+- `justfile` converted from cp40y's Makefile (see Reference project), with the added
+  `rd`, `vice-mcp` and `r2000` (Regenerator 2000 TUI with MCP server on a given binary)
+  recipes, plus `unpack` (unp64) for reverse engineering work.
+- `AGENTS.md` for C64 projects: layout, which emulator to use for what, safety rules
+  (never reset or load media in the emulator without asking, snapshot before patching,
+  originals read-only, derived output in `analysis/`).
+
+- README: add the user-facing parts of "How this repo is used" (new project, agent
+  workflow, converting, updating) once the template exists.
+
+### Phase 4: own skills
+
+- `c64-dev-loop`: build, load into the running emulator, set breakpoints by label, check
+  result with screenshot and memory reads, iterate. Raster timing checks with cycle
+  counters / stopwatch for demo effects.
+- `vice-mcp`: short usage guide for the vice tool set (barryw's README has the tool
+  reference; condense it).
+- `c64-live-helpers`: scripts from the talk's list that neither MCP server covers well:
+  screen text reader, READY detector, keyboard buffer injector via memory write, D64
+  create/list via `c1541`. Plus the baseline snapshot convention.
+- Project AGENTS.md section on caution level for 6502 work (see talk takeaways).
+
+### Phase 5: verification
+
+- `pi mcp list` inside a template project with both emulators and Regenerator 2000
+  running.
+- Read-only readiness sequence per server (list platforms, machine state, CPU status, small
+  memory read).
+- retro-archaeology-skills import checks (IMPORTING-SKILLS.md section 4) and
+  `rom-tool.py verify`.
+
+## Which emulator for what
+
+| Task | RetroDebugger | VICE (vice-mcp) |
+|---|---|---|
+| "Who last wrote this byte", rewind | devel: `retro_memory_last_access`, `retro_timeline` | no, only future breakpoints |
+| 1541 drive CPU, DOS status | devel: drive1541 tools, DOS status | disk list, sector read |
+| Frame-stepped game playing | pause/continue, counters | `vice.frame.advance` |
+| You watch while the agent works | Best: memory map, code map, VIC view, rewind | GTK window, less insight |
+| Headless automation, scripted tests | `--mcp-headless`, fewer tools | Best: headless build, run_until, frame advance |
+| Symbols by label | CLI only at launch | `vice.symbols.load` at runtime |
+| Chip state (VIC/SID/CIA) | WebSocket only | MCP tools |
+| Code vs data discovery | `retro_code_map` | `vice.coverage.*` |
+| Snapshots used by skills (VSF) | own format | native `.vsf`, works with graphics extraction |
+| Input (keys, joystick) | joystick, key | full matrix, chords, paddles |
+
+## Open questions
+
+None. All questions are answered under Decisions.
+
+## Resume notes
+
+- Next step: Phase 1. Stop after it for review. Do not touch `~/Projects/C64/cp40y`
+  (decision 12).
+- Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
+  (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on
+  version matching). retro-archaeology-skills = `d54422f598938166d5771ac283c8177b3b354f24`.
+  vice-mcp latest release `v4.0.0`. Regenerator 2000 latest release `v1.0.0-beta0`
+  (2026-11-21). c64ref, unp64 mirror, png2prg and regenerator2000-template: pin current
+  default-branch HEAD (or latest tag) when packaging.
+- Verified: nixpkgs `vice` ships the four ROMs the skill needs, and their SHA-256 match
+  `rom_manifest.py`. Paths under `${pkgs.vice}/share/vice/`: `C64/basic-901226-01.bin`,
+  `C64/kernal-901227-03.bin`, `C64/chargen-901225-01.bin`,
+  `DRIVES/dos1541-325302-01+901229-05.bin`. Checked on vice 3.9 (store copy from cp40y);
+  the 3.10 build from this flake's nixpkgs was not in the store, `rom-tool.py verify` in
+  Phase 5 covers it.
+- Verified in pi 1.6.0 `dist/core/skills.js`: symlinked skill dirs and files are followed,
+  both for explicit `skills` paths and during recursive discovery. Rules that matter:
+  - Recursive discovery skips entries starting with `.`, so `.c64-dev/` is only reached
+    through explicit `skills` paths in `.pi/settings.json` (as planned), not by walking.
+  - Ignore files are read from the scanned root downward only, so the project's
+    `.gitignore` entry for `.c64-dev/` does not hide the skills.
+  - A directory with `SKILL.md` stops recursion, so `references/*.md` inside a skill are
+    not picked up as skills. `skills/` in retro-archaeology-skills has no loose `.md` files.
+  - Pointing at `skills/` also loads `retrodebugger-windows-build`. List skill dirs
+    individually to exclude it.
+- Investigation clones in `/tmp/c64inv/` (rd, rd-devel, ras) are throwaway; re-fetch if gone.
