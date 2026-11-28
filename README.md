@@ -7,5 +7,5 @@ Some C64 development tools in a Nix flake
 - Dali 0.3.5 from Bitfire v1.2
 - Exomizer 3.1.2
 - Kick Assembler 5.25
-- RetroDebugger v0.64.72
+- RetroDebugger v1.0.0
 - Spindle 3.1

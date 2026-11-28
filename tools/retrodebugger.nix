@@ -35,14 +35,24 @@ let
 
   mtengine = pkgs.gcc13Stdenv.mkDerivation {
     pname = "MTEngineSDL";
-    version = "3.16";
+    version = "3.18-unstable-2026-10-29";
 
     src = pkgs.fetchFromGitHub {
       owner = "slajerek";
       repo = "MTEngineSDL";
-      rev = "bebe82880c17209faf953380d8d2c6febe101c2b";
-      sha256 = "sha256-pwjlJt/t8oOO25EVEf+toFJ8sBYcEyY5Y6gDuoSNLzM=";
+      # Tracks master: the v3.18 tag lacks src/Embedded/Fonts.
+      rev = "303e6551137e39a58a3f637dd30d08f2a83047e2";
+      fetchSubmodules = true;
+      hash = "sha256-pJZsC01cQHcwb6a243MRvldQzzDGE6DkQj6fe5OBewM=";
     };
+
+    # RetroDebugger links libllama_cpp.a and libftxui.a, so those submodules must stay enabled.
+    # OpenMP is off because RetroDebugger does not link libgomp.
+    cmakeFlags = [
+      "-DMT_ENABLE_MBEDTLS=OFF"
+      "-DMT_GGML_NATIVE=OFF"
+      "-DGGML_OPENMP=OFF"
+    ];
 
     nativeBuildInputs = with pkgs; [
       pkg-config
@@ -78,13 +88,14 @@ let
 in
 pkgs.gcc13Stdenv.mkDerivation {
   pname = "RetroDebugger";
-  version = "0.64.74";
+  version = "1.0.0-unstable-2026-11-03";
 
   src = pkgs.fetchFromGitHub {
     owner = "slajerek";
     repo = "RetroDebugger";
-    rev = "v0.64.74";
-    sha256 = "sha256-VBqAL+/BDpm0qPIcV62Zb+Ha/qE6qCSdDCa/AYBG8oA=";
+    # Tracks master: the v1.0.0 tag does not build (missing src/Plugins/FlameTiles).
+    rev = "73e134275992a5fc9e922065b9f04ad5a7511e9c";
+    hash = "sha256-QR1JLbBgb+HQOkuMrCogPEHlrrwcaOswqx8KDyooFoM=";
   };
 
   inherit mtengine;
