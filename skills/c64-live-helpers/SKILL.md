@@ -53,7 +53,8 @@ load, `RUN` ending, or an error):
 - `$E5CD`: the KERNAL is waiting for a key (buffer empty loop). Also hit inside `INPUT`.
 
 VICE: `vice_checkpoint_add(start="$a474")`, then check `vice_ping` for `execution: paused`
-(not in a tight loop; a load can take seconds, so wait between checks).
+(not in a tight loop; a load can take seconds, so wait between checks with
+`await tools.bash({command: "sleep 1"})` inside one `codemode` script).
 RetroDebugger: `retro_breakpoint_add(address=42100)`, then `retro_machine_state`. Remove the
 breakpoint afterwards; it stops every later `READY.` too.
 

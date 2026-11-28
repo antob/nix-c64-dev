@@ -19,10 +19,21 @@ names use underscores (`vice_frame_advance`); barryw's README spells them with d
 - `vice_run_until` returns at once; the machine pauses when the target or cycle limit is
   reached. A checkpoint in code that runs every frame hits within 20 ms.
 - A hit checkpoint pauses the machine until `vice_execution_run`.
-- Do not poll in a loop. After a run with a checkpoint or `vice_run_until`, check
-  `vice_ping` once (a second time after a short wait at most). If it still reports
-  `running`, the target is not being reached: inspect the code or the checkpoint instead
-  of polling.
+- Do not poll in a loop. After a run with a checkpoint or `vice_run_until`, wait briefly and
+  check `vice_ping` once (a second time at most). If it still reports `running`, the target
+  is not being reached: inspect the code or the checkpoint instead of polling.
+- Put dependent steps (run, wait, read) in one `codemode` script, where each `await`
+  finishes before the next starts. pi runs the tool calls of one assistant message in
+  parallel, so a separate `bash` sleep between them orders nothing, and a fast read can
+  finish before a slower run or checkpoint call has started. codemode has no timers; wait
+  with `await tools.bash({command: "sleep 0.1"})`:
+
+  ```js
+  await tools.mcp__vice__vice_run_until({address: "irq_exit"});
+  await tools.bash({command: "sleep 0.1"});
+  const state = await tools.mcp__vice__vice_ping({});
+  const sw = await tools.mcp__vice__vice_cycles_stopwatch({action: "read"});
+  ```
 - Each call can take about a second when a permission guard reviews MCP calls. Prefer few
   calls: one `vice_memory_read` of a range rather than many small reads.
 

@@ -57,12 +57,18 @@ A hit checkpoint pauses the machine (`vice_ping` reports `paused`). Resume expli
 done inspecting. Do not poll emulator state in loops: each MCP call can take about a second
 when a permission guard reviews it.
 
+Sequence dependent emulator calls (for either emulator) inside one `codemode` script, not as
+separate tool calls in one turn: pi runs those in parallel, so a read can overtake the run
+or breakpoint call before it. Wait inside the script with
+`await tools.bash({command: "sleep 0.1"})`. The `vice-mcp` skill has an example.
+
 ## Raster timing
 
 Measure, do not estimate by counting cycles by hand when the emulator is available.
 
-VICE: pause at the start label (checkpoint or `vice_run_until`), `vice_cycles_stopwatch(action="reset")`,
-then `vice_run_until(address="end_label")`, check once that `vice_ping` reports `paused`, and
+VICE, in one `codemode` script: pause at the start label (checkpoint or `vice_run_until`),
+`vice_cycles_stopwatch(action="reset")`, `vice_run_until(address="end_label")`, a short
+`sleep`, check once that `vice_ping` reports `paused`, then
 `vice_cycles_stopwatch(action="read")`. Measured on
 the template's IRQ: two consecutive entries 19654 cycles apart, one PAL frame give or take
 interrupt jitter.
