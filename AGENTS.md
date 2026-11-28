@@ -32,7 +32,7 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `retro-archaeology-skills` | `c64cryptoboy/retro-archaeology-skills` main commit | whole tree, scripts made executable for `patchShebangs`. `passthru.python` is the dev shell's Python |
 | `retrodebugger-devel` | `slajerek/RetroDebugger` + `MTEngineSDL`, both `devel` | see below. Binary `retrodebugger-devel` |
 | `retrodebugger-mcp-live` | `writeShellApplication` | runs `retrodebugger-devel --mcp-live` with `MT_SETTINGS_DIR` (MTEngineSDL's settings folder override) and `XDG_CACHE_HOME` (logs) under `$XDG_RUNTIME_DIR/retrodebugger-mcp-live`. Otherwise the bridge rewrites `~/.RetroDebugger` while a GUI may be running and adds a log file to `~/.cache/MTEngine` per pi session. Used as the template's mcp.json command |
-| `retrodebugger-skill` | `retrodebugger-devel.src` | `docs/mcp/*.md` with frontmatter added. Separate so it does not rebuild RetroDebugger |
+| `retrodebugger-skill` | `retrodebugger-devel.src` | `docs/mcp/*.md` with frontmatter added and a "Notes for nix-c64-dev projects" section appended (async steps, sequencing in codemode, integer addresses, labels from `build/main.vs`). Separate so it does not rebuild RetroDebugger |
 
 ## Commands
 
