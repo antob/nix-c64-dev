@@ -11,7 +11,7 @@ the MCP commands resolve.
 - `skills/`: project-specific agent skills.
 - `originals/`: unmodified input binaries and disk images, when reverse engineering. Read only.
 - `analysis/`: everything derived from `originals/` (unpacked files, disassembly, notes).
-- `.c64-dev/`: symlinks into the Nix store (shared skills, c64ref, docs), refreshed on shell entry. Not tracked, do not edit.
+- `.c64-dev/`: symlinks into the Nix store (shared skills, c64ref, c64-kb, docs), refreshed on shell entry. Not tracked, do not edit.
 
 ## Commands
 
@@ -37,8 +37,23 @@ rather than launching GUI programs yourself.
 
 ## Reference
 
-- `$C64REF` (also `.c64-dev/c64ref`): mist64 c64ref, plain text ROM disassemblies, memory map, KERNAL API, I/O registers, opcodes. Grep it before searching the web.
-- `$C64_DOCS/vic-article.txt` (also `.c64-dev/docs/`): Christian Bauer's VIC-II article. Bad lines, memory access and cycle timing per raster line, sprites, border units, interrupts, and effects (hyperscreen, FLD, FLI, linecrunch, VSP, sprite stretching). About 35k tokens: grep the numbered contents at the top, then read only the section you need.
+- `$C64REF` (also `.c64-dev/c64ref`): mist64 c64ref, plain text. Grep it before searching the web. Files under `src/`, several sources per topic (the suffix names the book):
+  - `c64io/c64io_mapc64.txt` (Mapping the C64), `c64io_prg.txt` (Programmer's Reference Guide): I/O registers. VIC-II `$D000`, SID `$D400`, colour RAM `$D800`, CIA1 `$DC00`, CIA2 `$DD00`.
+  - `c64mem/c64mem_*.txt`: RAM map (zero page, system variables, vectors). `c64mem_mapc64.txt` is the most detailed.
+  - `kernal/kernal_*.txt`: KERNAL jump table API (`$FF81`-`$FFF3`), arguments and registers.
+  - `c64disasm/c64disasm_en.txt`: commented BASIC and KERNAL ROM disassembly. The other `c64disasm_*` files are alternative commentaries of the same ROMs.
+  - `6502/cpu_6502.txt`: 6502 opcodes with flags and cycles, including the undocumented ones.
+  - `charset/`, `colors/`: character ROM data and the colour palette.
+- `$C64_KB` (also `.c64-dev/c64-kb`): c64-kb, a C64 knowledge base written for coding agents (markdown, claims marked as measured in VICE or unverified). Grep it for how-to and gotchas:
+  - `hardware/`: `vic-ii-reference.md`, `sid-reference.md` (6581 vs 8580, ADSR rates), `cia-reference.md`, `c64-memory-map.md`, `kernal-routines-reference.md`, `pal-ntsc-reference.md`, `6510-cpu-reference.md`, `6502-illegal-opcodes.md`.
+  - `pitfalls/`: known traps by area (`raster-and-badline.md`, `sid.md`, `cia.md`, `banking.md`, `sprite.md`, `kernal-and-io.md`, ...). Check the relevant one before writing timing, interrupt or banking code.
+  - `techniques/`: how effects and subsystems are done (raster, sprite, scroll, music-sid, memory-banking, loaders-packers, maths, ...).
+  - `recipes/kickassembler/`: working KickAssembler listings for common effects and routines.
+  - `formats/`: file formats (PRG, D64, SID, CRT, ...) and IEC/disk details.
+- `$C64_DOCS` (also `.c64-dev/docs/`): single reference texts.
+  - `sid-yannes-interview.txt`: the SID designer on its internals (oscillator, waveforms, envelope, filter).
+  - `sid-file-format.txt`: HVSC PSID/RSID file format, v1 to v5.
+- `$C64_DOCS/vic-article.txt`: Christian Bauer's VIC-II article. Bad lines, memory access and cycle timing per raster line, sprites, border units, interrupts, and effects (hyperscreen, FLD, FLI, linecrunch, VSP, sprite stretching). About 35k tokens: grep the numbered contents at the top, then read only the section you need.
 - `$C64_ROM_DIR`: stock BASIC, KERNAL, chargen and 1541 DOS ROMs.
 - `man -s 99 <opcode>`: 6502 opcode pages, e.g. `man -s 99 lda`. Plain `man cmp` would open the coreutils page.
 

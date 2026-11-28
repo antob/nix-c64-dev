@@ -26,7 +26,8 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `bitmap2spr` | local Python script | Pillow |
 | `c64-roms` | nixpkgs `vice` | symlink farm, `C64_ROM_DIR` |
 | `c64-dev-skills` | `skills/` | copied to `$out/skills`, shebangs patched to python3. Linked as `.c64-dev/c64-dev-skills` |
-| `c64-docs` | `docs/manpages/` + fetched text documents | man pages in `share/man` (`MANPATH`), texts in `share/c64-docs/` (`C64_DOCS`, `.c64-dev/docs`). The VIC article URL is unversioned, so its hash breaks when the article is revised |
+| `c64-docs` | `docs/manpages/` + fetched text documents | man pages in `share/man` (`MANPATH`), texts in `share/c64-docs/` (`C64_DOCS`, `.c64-dev/docs`): VIC article, Yannes interview (HTML converted with `w3m -dump`), HVSC SID file format (CRs stripped). All three URLs are unversioned, so a hash breaks when a document is revised |
+| `c64-kb` | `bdgscotland/c64-kb` tag | `docs/` only, to `share/c64-kb` (`C64_KB`, `.c64-dev/c64-kb`), without PNGs and `superpowers/`. The upstream MCP server (Docker, Qdrant, Ollama) is not packaged |
 | `c64ref` | `mist64/c64ref` master commit | source tree in `share/c64ref`, `C64REF` |
 | `retro-archaeology-skills` | `c64cryptoboy/retro-archaeology-skills` main commit | whole tree, scripts made executable for `patchShebangs`. `passthru.python` is the dev shell's Python |
 | `retrodebugger-devel` | `slajerek/RetroDebugger` + `MTEngineSDL`, both `devel` | see below. Binary `retrodebugger-devel` |

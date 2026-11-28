@@ -31,6 +31,7 @@
         packages = {
           c64-dev-skills = import ./tools/c64-dev-skills.nix { inherit pkgs; };
           c64-docs = import ./tools/c64-docs.nix { inherit pkgs; };
+          c64-kb = import ./tools/c64-kb.nix { inherit pkgs; };
           c64-roms = import ./tools/c64-roms.nix { inherit pkgs; };
           c64ref = import ./tools/c64ref.nix { inherit pkgs; };
           dali = import ./tools/dali.nix { inherit pkgs; };
@@ -86,6 +87,7 @@
           C64_ROM_DIR = "${p.c64-roms}";
           C64REF = "${p.c64ref}/share/c64ref";
           C64_DOCS = "${p.c64-docs}/share/c64-docs";
+          C64_KB = "${p.c64-kb}/share/c64-kb";
 
           # Projects from the template reference the skills through .c64-dev/
           # (see .pi/settings.json). Store paths change on update, so the links are
@@ -100,6 +102,7 @@
               ln -sfn ${p.regenerator2000-skills}/skills .c64-dev/regenerator2000-skills
               ln -sfn ${p.c64ref}/share/c64ref .c64-dev/c64ref
               ln -sfn ${p.c64-docs}/share/c64-docs .c64-dev/docs
+              ln -sfn ${p.c64-kb}/share/c64-kb .c64-dev/c64-kb
             fi
           '';
         };

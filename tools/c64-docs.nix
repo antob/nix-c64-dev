@@ -1,24 +1,38 @@
 { pkgs }:
 
 let
-  # The URL is unversioned. The hash breaks when the article is revised.
+  # These URLs are unversioned. A hash breaks when the document is revised.
   vic-article = pkgs.fetchurl {
     url = "https://www.cebix.net/VIC-Article.txt";
     hash = "sha256-7VWLJIBjixU9Dq1HJri2deSguUXyq003wXo9iSzwCCg=";
   };
+  yannes-interview = pkgs.fetchurl {
+    url = "http://www.sidmusic.org/sid/yannes.html";
+    hash = "sha256-040qeeJcREynBk5lk3IdnRCIMMrlWX92AEPH4Fn1kOo=";
+  };
+  sid-file-format = pkgs.fetchurl {
+    url = "https://www.hvsc.c64.org/download/C64Music/DOCUMENTS/SID_file_format.txt";
+    hash = "sha256-FT4U/vN7TlQYlCWzw1sDUUBTKpelVKU2I4/UzwoaRuc=";
+  };
 in
 pkgs.stdenvNoCC.mkDerivation {
   pname = "c64-docs";
-  version = "0.2.0";
+  version = "0.3.0";
 
   src = ../docs/manpages;
 
-  nativeBuildInputs = [ pkgs.installShellFiles ];
+  nativeBuildInputs = [
+    pkgs.installShellFiles
+    pkgs.w3m
+  ];
 
   installPhase = ''
     runHook preInstall
     installManPage man99/*
-    install -Dm644 ${vic-article} $out/share/c64-docs/vic-article.txt
+    d=$out/share/c64-docs
+    install -Dm644 ${vic-article} $d/vic-article.txt
+    w3m -dump -T text/html -cols 80 ${yannes-interview} > $d/sid-yannes-interview.txt
+    tr -d '\r' < ${sid-file-format} > $d/sid-file-format.txt
     runHook postInstall
   '';
 

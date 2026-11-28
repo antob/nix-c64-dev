@@ -101,5 +101,6 @@ linecrunch, VSP, hyperscreen, sprite stretching).
 
 ## Other references
 
+- `$C64_KB/pitfalls/raster-and-badline.md`, `sprite.md`, `cia.md`: known timing and interrupt traps. `$C64_KB/recipes/kickassembler/`: working listings for common effects.
 - `$C64REF`: ROM disassemblies, memory map, KERNAL API, I/O registers (plain text, grep it).
 - `man -s 99 <opcode>`: 6502 opcode pages.

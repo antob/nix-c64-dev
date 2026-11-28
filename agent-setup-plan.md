@@ -576,6 +576,19 @@ Open: `r2000-analyze-program` delegates to a Claude/Antigravity style subagent
 on their own. Adapting the orchestrator (or using the `subagent` skill) is left until it is
 used in practice.
 
+#### Added after Phase 4 (2026-11-28)
+
+- Template AGENTS.md: file map of c64ref (`c64io`, `c64mem`, `kernal`, `c64disasm`, `6502`).
+- `c64-kb` package (bdgscotland/c64-kb v0.30.0, BSD-3, docs only, no PNGs): agent-oriented
+  hardware references, pitfalls, techniques and KickAssembler recipes. Chosen for SID and
+  CIA depth (references plus pitfalls: ADSR bug, 6581/8580, TOD latch order, old CIA IRQ one
+  cycle late, ICR read clears all flags). Its own MCP server (Docker, Qdrant, Ollama) is
+  not used.
+- `c64-docs`: Bob Yannes SID interview (1996) and HVSC `SID_file_format.txt` added.
+- Researched and not packaged: Lorenz CIA software model (emulator-oriented, figures
+  missing), zimmers 6526/6581 datasheets (6581 scans only; 6526 covered by Mapping the
+  C64), codebase64 ADSR article (covered by c64-kb), C64-Wiki pages (register level only).
+
 ### Phase 5: verification
 
 - `pi mcp list` inside a template project with both emulators and Regenerator 2000
