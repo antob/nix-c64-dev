@@ -6,9 +6,9 @@ description: Use the VICE MCP server (vice_* tools, x64sc-mcp on 127.0.0.1:6520)
 # VICE MCP server
 
 The server is barryw's vice-mcp fork, started by the user with `just vice-mcp`
-(`x64sc-mcp -mcpserver`, streamable HTTP on 127.0.0.1:6520, project labels preloaded with
-`-moncommands`). Tool names use underscores (`vice_frame_advance`); barryw's README spells
-them with dots.
+(`x64sc-mcp -mcpserver -autostart build/main.prg`, streamable HTTP on 127.0.0.1:6520). Labels
+are not preloaded: call `vice_symbols_load` with the absolute path of `build/main.vs`. Tool
+names use underscores (`vice_frame_advance`); barryw's README spells them with dots.
 
 ## Conventions
 
@@ -68,6 +68,11 @@ Snapshots: `vice_snapshot_save(name, description)`, `vice_snapshot_load(name)`,
   `.vsf` files there also work with the graphics extraction skill.
 - Paths in tool arguments are opened by the VICE process. Use absolute paths.
 - Labels change on every build. After `just build`, call `vice_symbols_load` again.
+  Do not start VICE with `-moncommands`: it opens the monitor at startup, which stops the
+  machine before autostart, and `vice_symbols_lookup` found none of those labels.
+- If `vice_ping` reports `execution: stopped` with PC in the KERNAL reset code
+  (`$FCE2`...) and memory still shows the power-on pattern, the program never started. Ask
+  the user to restart `just vice-mcp`.
 
 ## Frame-stepped play
 

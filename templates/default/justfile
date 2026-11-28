@@ -50,9 +50,12 @@ alias rd := debug
 debug-disk: disk
     retrodebugger-devel {{ rd_flags }} -d64 {{ d64 }} -autorundisk &
 
-# VICE with the MCP server on 127.0.0.1:6520 and labels loaded, for the agent
+# No -moncommands: it opens the monitor at startup, which stops the machine before autostart.
+# The agent loads build/main.vs with vice_symbols_load instead.
+
+# VICE with the MCP server on 127.0.0.1:6520, for the agent
 vice-mcp: build
-    x64sc-mcp {{ vice_flags }} -mcpserver -moncommands {{ vs }} -autostart {{ prg }} &
+    x64sc-mcp {{ vice_flags }} -mcpserver -autostart {{ prg }} &
 
 # Regenerator 2000 TUI on a binary, MCP server on 127.0.0.1:3000
 r2000 file:

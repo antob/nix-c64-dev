@@ -1,6 +1,6 @@
 # Agent-driven C64 development: plan
 
-Status: Phases 1 to 4 done. Sources inspected 2026-11-28.
+Status: Phases 1 to 5 done, open items under Phase 5 result. Sources inspected 2026-11-28.
 
 ## Decisions
 
@@ -62,7 +62,8 @@ Consequences for the template:
 - Replace `c64debugger` (nixpkgs, old) with our `retrodebugger` in `debug` targets, and
   add `-symbols`/`-debuginfo` so labels show up in MCP disassembly.
 - New targets: `rd` (RetroDebugger GUI for the agent, WebSockets server on),
-  `vice-mcp` (`x64sc-mcp -mcpserver -moncommands build/main.vs -autostart build/main.prg`).
+  `vice-mcp` (`x64sc-mcp -mcpserver -autostart build/main.prg`; labels via `vice_symbols_load`,
+  see Phase 5).
   Existing `run`/`debug` stay as they are.
 - Template ships `.envrc` (tracked in this repo under `templates/default/`, copied by
   `nix flake init`, gitignored in the project as today). With `mkShell` it shrinks to the
@@ -103,7 +104,7 @@ packages = [ extras ]; }` when a project needs more).
 1. Start the emulator(s) you want the agent to use, from the project shell:
    - `just rd`: RetroDebugger GUI with the program and debug info loaded, WebSockets
      server on. pi's `retrodebugger` MCP entry bridges to it (`--mcp-live`).
-   - `just vice-mcp`: x64sc-mcp with the MCP server on :6520, labels loaded.
+   - `just vice-mcp`: x64sc-mcp with the MCP server on :6520 (labels via `vice_symbols_load`).
    - `just r2000 <file>`: Regenerator 2000 on a binary, MCP server on.
 2. Start `pi` in the project directory (inside the direnv shell, so MCP commands resolve).
    Servers that are not running show as disconnected and reconnect on the next call;
@@ -514,7 +515,8 @@ the plan above:
   -debuginfo build/main.dbg`), and `rd` is an alias of it. The WebSockets server is a saved
   GUI setting with no CLI flag (`RunDebuggerServerWebSockets`, port 3563), so a separate
   recipe would be identical. cp40y's `-layout 10` (c64debugger 0.64) is dropped.
-  `vice-mcp` uses `x64sc-mcp ... -mcpserver -moncommands build/main.vs -autostart`.
+  `vice-mcp` uses `x64sc-mcp ... -mcpserver -autostart` (originally with `-moncommands`,
+  removed in Phase 5).
   `unpack` copies the file into `analysis/` and runs unp64 there.
 - AGENTS.md: layout, recipes, emulator choice, reference locations, safety rules. The 6502
   caution section is Phase 4.
@@ -598,6 +600,45 @@ used in practice.
 - retro-archaeology-skills import checks (IMPORTING-SKILLS.md section 4) and
   `rom-tool.py verify`.
 
+#### Phase 5 result (2026-11-28)
+
+Ran in a scratch template project (`--override-input c64-dev path:...`) with all three
+servers on the template's ports, under xvfb with scratch `HOME`/`XDG_*`:
+
+- `pi mcp list` (with `PI_CODING_AGENT_DIR` pointing at a scratch agent dir whose
+  `trust.json` trusts only the scratch project): retrodebugger, vice (70 tools) and
+  regenerator2000 (29 tools) all `connected` from the template's `.pi/mcp.json`.
+- RetroDebugger via `--mcp-live` lists only `retro_shutdown`, `retro_reconnect`,
+  `retro_transport_diagnostics` at first. The bridge connects to the GUI about 3 s later
+  and sends `notifications/tools/list_changed` (54 tools). pi's MCP runtime refreshes on
+  that notification (`extensions/mcp/runtime.js`), so sessions get the full set;
+  `pi mcp list` just snapshots too early.
+- Agent session (`pi --approve -p`, haiku, `--session-dir` in /tmp): read-only readiness
+  per server passed (RetroDebugger platforms, machine state, CPU, memory; VICE ping,
+  registers, memory; Regenerator 2000 binary info, region read), label lookup from
+  `build/main.vs`, and all 14 C64 skills listed.
+- RetroDebugger labels from `-symbols` work (`JMP loop` shown with its label).
+- retro-archaeology-skills IMPORTING-SKILLS section 4: dis6502/cfg6502 example, RND domain
+  and result hashes, 21/21 repository tests, `rom-tool.py verify` all OK.
+
+Fixed: `just vice-mcp` used `-moncommands build/main.vs`. VICE then opens its monitor at
+startup, so the machine stayed stopped at the reset vector, the program never autostarted
+and `vice_symbols_lookup` found nothing. The recipe now only autostarts; the agent loads
+labels with `vice_symbols_load` (skills and template AGENTS.md say so).
+
+Open:
+- Done: the `--mcp-live` bridge rewrote `~/.RetroDebugger/settings.dat`/`settings.hjson` and
+  created `crash-reports/` (seen during the agent run), which could clobber settings of a
+  running GUI. `retrodebugger-mcp-live` now starts it with `HOME` under `$XDG_RUNTIME_DIR`;
+  the template's mcp.json uses it. Checked: bridge connects (54 tools, `retro_cpu_status`
+  OK) and `~/.RetroDebugger` stays byte-identical. GUI settings stay global in
+  `~/.RetroDebugger` (chosen over per-project HOME, which would also move GTK settings and
+  file dialogs).
+- RetroDebugger's WebSockets server listens on all interfaces (`*:3563`), not 127.0.0.1,
+  so the debugger is reachable from the network while it is enabled.
+- `-wait 2500 -symbols ...` arguments make the VICE core inside RetroDebugger log
+  "Extra arguments on command-line"; harmless, RetroDebugger parses them itself.
+
 ## Which emulator for what
 
 | Task | RetroDebugger | VICE (vice-mcp) |
@@ -619,7 +660,8 @@ None. All questions are answered under Decisions.
 
 ## Resume notes
 
-- Next step: Phase 5 (verification with pi in a template project). Stop after it for review. Do not touch `~/Projects/C64/cp40y`
+- Next step: convert cp40y. Remaining open item: RetroDebugger's WebSockets server listens
+  on all interfaces. Do not touch `~/Projects/C64/cp40y`
   (decision 12).
 - Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
   (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on

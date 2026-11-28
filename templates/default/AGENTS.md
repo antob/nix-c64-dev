@@ -20,7 +20,7 @@ the MCP commands resolve.
 - `just build`: assemble. Run it after every source change.
 - `just run`: VICE, no agent access.
 - `just debug` (alias `rd`): RetroDebugger with labels and debug info. The `retrodebugger` MCP server connects to it.
-- `just vice-mcp`: VICE with its MCP server on :6520 and labels loaded.
+- `just vice-mcp`: VICE with its MCP server on :6520. Load labels with `vice_symbols_load` (absolute path of `build/main.vs`) after each build.
 - `just r2000 <file>`: Regenerator 2000 on a binary, MCP server on :3000.
 - `just unpack <file>`: unp64 on a copy in `analysis/`.
 - `just disk`, `just release`, `just clean`.

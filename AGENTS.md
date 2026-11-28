@@ -31,6 +31,7 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `c64ref` | `mist64/c64ref` master commit | source tree in `share/c64ref`, `C64REF` |
 | `retro-archaeology-skills` | `c64cryptoboy/retro-archaeology-skills` main commit | whole tree, scripts made executable for `patchShebangs`. `passthru.python` is the dev shell's Python |
 | `retrodebugger-devel` | `slajerek/RetroDebugger` + `MTEngineSDL`, both `devel` | see below. Binary `retrodebugger-devel` |
+| `retrodebugger-mcp-live` | `writeShellApplication` | runs `retrodebugger-devel --mcp-live` with `HOME=$XDG_RUNTIME_DIR/retrodebugger-mcp-live`. The bridge writes RetroDebugger settings on start; with the real `HOME` it rewrote `~/.RetroDebugger` while a GUI could be running. Used as the template's mcp.json command |
 | `retrodebugger-skill` | `retrodebugger-devel.src` | `docs/mcp/*.md` with frontmatter added. Separate so it does not rebuild RetroDebugger |
 
 ## Commands
@@ -90,6 +91,14 @@ Things learned during the 1.0 upgrade:
 - uSockets is built with `-flto`; plain `ar` from nixpkgs does not load the LTO plugin, so `build-usockets.sh` is patched to `make AR=gcc-ar`. Symptom without it: undefined `us_*` references at the final link.
 - SDL3 is static with `SDL_DEPS_SHARED` on, so it dlopens X11, Wayland, PulseAudio and others. These are in `runtimeDependencies` so autoPatchelf adds them to the RPATH. SDL3's `.note.dlopen` also lists `libsteam_api.so` and `libGLES_CM.so.1`, which are ignored.
 - Quick check without a window: pipe `initialize`, `notifications/initialized` and `tools/list` JSON-RPC lines into `retrodebugger-devel --mcp-headless`.
+
+### Testing the MCP servers without a display
+
+- Run each GUI under its own `xvfb-run -n <display>`. Two `xvfb-run -a` started together can pick the same display, and the second program dies with the first.
+- Give each program a scratch `HOME` (and `XDG_CONFIG_HOME`, `XDG_DATA_HOME`). vice-mcp writes snapshots to `$XDG_CONFIG_HOME/vice/mcp_snapshots/`, RetroDebugger writes `$HOME/.RetroDebugger/`.
+- RetroDebugger's WebSockets server (needed by `--mcp-live`) is the `RunDebuggerServerWebSockets` key in `$HOME/.RetroDebugger/settings.hjson`. On a fresh home the first start overwrites the file, so start once, set it to `true`, start again.
+- `pi mcp list` has no `--approve`. Use `PI_CODING_AGENT_DIR=<scratch>` with a `trust.json` of `{"<project>": true}`. `pi --approve mcp list` is parsed as a prompt and starts a session.
+- Kill background test processes by PID; `setsid` forks, so `$!` is not the process group.
 
 ### Runtime crash: nixpkgs vs host Mesa
 

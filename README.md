@@ -20,6 +20,7 @@ Some C64 development tools in a Nix flake
 - RetroDebugger v1.0.0 (master, `retrodebugger`)
 - RetroDebugger devel 2026-11-04 (`retrodebugger-devel`, binary `retrodebugger-devel`, extra MCP tools: timeline, memory last access, disk and 1541 drive)
 - RetroDebugger MCP skill (`retrodebugger-skill`, from the devel source)
+- `retrodebugger-mcp-live`: starts the devel `--mcp-live` bridge with a throwaway `HOME` under `$XDG_RUNTIME_DIR`, so pi sessions do not rewrite `~/.RetroDebugger`
 - Spindle 3.1
 - unp64 2.43 (generic C64 unpacker; no upstream licence, marked unfree)
 - vice-mcp 4.0.0 (VICE 3.10 with an MCP server; binaries have a `-mcp` suffix, e.g. `x64sc-mcp -mcpserver`)
@@ -55,9 +56,11 @@ on every entry.
 1. Start the emulators the agent should use, from the project shell:
    - `just debug` (alias `rd`): RetroDebugger devel with labels and debug info. Enable
      "WebSockets debugger server" in its Settings menu once; the `retrodebugger` MCP entry
-     (`retrodebugger-devel --mcp-live`) bridges to it.
-   - `just vice-mcp`: `x64sc-mcp` with the MCP server on 127.0.0.1:6520, labels loaded.
+     (`retrodebugger-mcp-live`, a wrapper around `retrodebugger-devel --mcp-live`) bridges to it.
+   - `just vice-mcp`: `x64sc-mcp` with the MCP server on 127.0.0.1:6520. The agent loads labels
+     with `vice_symbols_load`.
    - `just r2000 <file>`: Regenerator 2000 TUI on a binary, MCP server on 127.0.0.1:3000.
+   RetroDebugger's WebSockets server listens on all network interfaces while enabled.
 2. Start `pi` in the project directory, inside the dev shell. Servers that are not running
    show as disconnected and reconnect on the next call; `/mcp` toggles them per session.
 3. Ask in plain language.

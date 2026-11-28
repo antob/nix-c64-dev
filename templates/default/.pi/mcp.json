@@ -1,8 +1,7 @@
 {
   "mcpServers": {
     "retrodebugger": {
-      "command": "retrodebugger-devel",
-      "args": ["--mcp-live"],
+      "command": "retrodebugger-mcp-live",
       "exposure": "codemode",
       "description": "Live RetroDebugger (C64 VICE core): pause, step, breakpoints, memory, last access, timeline, 1541 drive, screenshots"
     },

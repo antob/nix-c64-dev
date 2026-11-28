@@ -44,6 +44,10 @@
           retro-archaeology-skills = import ./tools/retro-archaeology-skills.nix { inherit pkgs; };
           retrodebugger = import ./tools/retrodebugger.nix { inherit pkgs; };
           retrodebugger-devel = import ./tools/retrodebugger-devel.nix { inherit pkgs; };
+          retrodebugger-mcp-live = import ./tools/retrodebugger-mcp-live.nix {
+            inherit pkgs;
+            inherit (p) retrodebugger-devel;
+          };
           # Built from the devel source, which documents the devel-only MCP tools.
           retrodebugger-skill = import ./tools/retrodebugger-skill.nix {
             inherit pkgs;
@@ -67,6 +71,7 @@
             p.regenerator2000
             p.retrodebugger
             p.retrodebugger-devel
+            p.retrodebugger-mcp-live
             p.spindle
             p.unp64
             p.vice-mcp
