@@ -29,6 +29,7 @@
       in
       {
         packages = {
+          c64-dev-skills = import ./tools/c64-dev-skills.nix { inherit pkgs; };
           c64-docs = import ./tools/c64-docs.nix { inherit pkgs; };
           c64-roms = import ./tools/c64-roms.nix { inherit pkgs; };
           c64ref = import ./tools/c64ref.nix { inherit pkgs; };
@@ -93,6 +94,7 @@
             export MANPATH="${p.c64-docs}/share/man:''${MANPATH:-}"
             if [ -f .pi/settings.json ]; then
               mkdir -p .c64-dev
+              ln -sfn ${p.c64-dev-skills}/skills .c64-dev/c64-dev-skills
               ln -sfn ${p.retro-archaeology-skills} .c64-dev/retro-archaeology-skills
               ln -sfn ${p.retrodebugger-skill}/share/retrodebugger/skills .c64-dev/retrodebugger-skills
               ln -sfn ${p.regenerator2000-skills}/skills .c64-dev/regenerator2000-skills

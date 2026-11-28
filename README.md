@@ -6,6 +6,7 @@ Some C64 development tools in a Nix flake
 
 - bitmap2spr 0.1.0 (monochrome bitmap to sprite converter)
 - C64 ROMs (`c64-roms`, BASIC, KERNAL, chargen and 1541 DOS from nixpkgs VICE, under the names retro-archaeology-skills expects)
+- C64 dev skills (`c64-dev-skills`): agent skills `c64-dev-loop`, `vice-mcp` and `c64-live-helpers` (screen text and keyboard buffer scripts), from `skills/` in this repo
 - C64 docs (`c64-docs`): 6502 opcode man pages (section 99) and Christian Bauer's VIC-II article (2024-09-29 revision)
 - c64ref (mist64 reference: ROM disassemblies, memory map, KERNAL API, I/O registers), git 2026-11-28
 - Dali 0.3.5 from Bitfire v1.2
@@ -44,7 +45,7 @@ The template contains `flake.nix` (uses this flake's dev shell), `.envrc`, `just
 `AGENTS.md`, `.pi/settings.json` (skills), `.pi/mcp.json` (MCP servers), `.gitignore` and
 `src/main.asm`. Project-specific skills go in `skills/`.
 
-On shell entry the dev shell links the shared skills, c64ref and the docs into `.c64-dev/` (only in
+On shell entry the dev shell links the shared skills (this repo's and upstream ones), c64ref and the docs into `.c64-dev/` (only in
 directories with `.pi/settings.json`). The links point into the Nix store and are refreshed
 on every entry.
 

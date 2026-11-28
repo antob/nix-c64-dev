@@ -1,5 +1,6 @@
 {
   "skills": [
+    "../.c64-dev/c64-dev-skills",
     "../.c64-dev/retro-archaeology-skills/skills/6502-code-reuse",
     "../.c64-dev/retro-archaeology-skills/skills/6502-commenting",
     "../.c64-dev/retro-archaeology-skills/skills/6502-disassembly",

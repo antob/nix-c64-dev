@@ -42,6 +42,20 @@ rather than launching GUI programs yourself.
 - `$C64_ROM_DIR`: stock BASIC, KERNAL, chargen and 1541 DOS ROMs.
 - `man -s 99 <opcode>`: 6502 opcode pages, e.g. `man -s 99 lda`. Plain `man cmp` would open the coreutils page.
 
+## Working on 6502 code
+
+Assume normal programming practice unless the code shows otherwise. Do not stall on
+unlikely possibilities:
+
+- A subroutine clobbers only what it visibly writes. Do not save registers around calls
+  "just in case"; check the callee instead.
+- Decimal mode is off unless a `SED` is in the path.
+- Self-modifying code, jumps into the middle of instructions and stack tricks need evidence
+  (a store into code, an odd branch target). Look for it in loaders, crunchers and copy
+  protection, not in ordinary routines.
+- State uncertainty once, pick the likely reading, and move on. Check it with the emulator
+  (a breakpoint or a memory read) when it matters, rather than reasoning in circles.
+
 ## Rules
 
 - Never reset the machine, load or attach media, or write memory in an emulator without asking.

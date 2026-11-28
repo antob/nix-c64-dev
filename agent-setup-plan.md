@@ -1,6 +1,6 @@
 # Agent-driven C64 development: plan
 
-Status: Phases 1, 1b, 2 and 3 done. Sources inspected 2026-11-28.
+Status: Phases 1 to 4 done. Sources inspected 2026-11-28.
 
 ## Decisions
 
@@ -544,6 +544,38 @@ GUI recipes and the MCP connections from pi (Phase 5).
   create/list via `c1541`. Plus the baseline snapshot convention.
 - Project AGENTS.md section on caution level for 6502 work (see talk takeaways).
 
+#### Phase 4 result (2026-11-28)
+
+Done. Skills live in `skills/` in this repo, packaged as `c64-dev-skills`, linked as
+`.c64-dev/c64-dev-skills` and listed first in the template's `.pi/settings.json`.
+
+- `c64-dev-loop`: build, load (VICE autostart + `vice_symbols_load`; RetroDebugger labels
+  only from launch), break and inspect table for both emulators, raster timing with the VICE
+  stopwatch or `retro_cpu_counters`, PAL/NTSC numbers, VIC article sections. Asks once per
+  session for permission to reload `build/main.prg` after builds.
+- `vice-mcp`: condensed tool reference with the real underscore names and quirks.
+- `c64-live-helpers`: `screen-text.py` (screen RAM to text, screen address from
+  `$DD00`/`$D018`), `petscii-keys.py` (keyboard buffer chunks for RetroDebugger, which only
+  has single-key input), READY detector (`$A474`, `$E5CD`), D64 commands (c1541, cc1541),
+  baseline snapshot convention.
+- Template AGENTS.md: "Working on 6502 code" caution section.
+
+Checked live (VICE under xvfb, RetroDebugger `--mcp-headless`): screen text from both
+emulators, keyboard buffer typing in RetroDebugger including multi-chunk text, READY
+checkpoint at `$A474`, autostart + symbols + label checkpoint + stopwatch (19654 cycles per
+IRQ, one PAL frame), snapshot save/compare/load, c1541 create/list/read round trip. pi's
+`loadSkills()` loads 21 skills from the template settings without diagnostics.
+
+Findings:
+- vice-mcp writes snapshots to `$XDG_CONFIG_HOME/vice/mcp_snapshots/`, shared by all
+  projects. The skills tell the agent to prefix names with the project.
+- `retro_memory_read` returns base64 under `result.data`.
+
+Open: `r2000-analyze-program` delegates to a Claude/Antigravity style subagent
+(`agents/r2000_cbm_principal_swe.md`), which pi does not have. The four worker skills work
+on their own. Adapting the orchestrator (or using the `subagent` skill) is left until it is
+used in practice.
+
 ### Phase 5: verification
 
 - `pi mcp list` inside a template project with both emulators and Regenerator 2000
@@ -574,7 +606,7 @@ None. All questions are answered under Decisions.
 
 ## Resume notes
 
-- Next step: Phase 4 (own skills). Stop after it for review. Do not touch `~/Projects/C64/cp40y`
+- Next step: Phase 5 (verification with pi in a template project). Stop after it for review. Do not touch `~/Projects/C64/cp40y`
   (decision 12).
 - Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
   (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on

@@ -1,0 +1,76 @@
+---
+name: vice-mcp
+description: Use the VICE MCP server (vice_* tools, x64sc-mcp on 127.0.0.1:6520) to control and inspect a running C64. Covers execution, breakpoints, memory, VIC-II/SID/CIA state, input, symbols, coverage, snapshots and cycle timing, plus the server's quirks.
+---
+
+# VICE MCP server
+
+The server is barryw's vice-mcp fork, started by the user with `just vice-mcp`
+(`x64sc-mcp -mcpserver`, streamable HTTP on 127.0.0.1:6520, project labels preloaded with
+`-moncommands`). Tool names use underscores (`vice_frame_advance`); barryw's README spells
+them with dots.
+
+## Conventions
+
+- Addresses are strings: a number, `"$d020"`, `"0xd020"`, or a loaded label name.
+- `vice_ping` returns `execution: running|stopped`. Use it to see whether a checkpoint or
+  `vice_run_until` has stopped the machine.
+- `vice_run_until` returns at once; the machine stops later. Poll `vice_ping` or
+  `vice_registers_get`.
+- A hit checkpoint stops the machine until `vice_execution_run`.
+
+## Tools by task
+
+Execution: `vice_execution_run`, `vice_execution_pause`, `vice_execution_step(count,
+stepOver)`, `vice_run_until(address, cycles)`, `vice_frame_advance(frames)` (from a stopped
+machine), `vice_machine_reset(mode, run_after)` (ask first).
+
+Registers and memory: `vice_registers_get/set`, `vice_memory_read(address, size,
+encoding="hex", bank)`, `vice_memory_write(address, data=[...])`, `vice_memory_fill`,
+`vice_memory_search(start, end, pattern, mask)`, `vice_memory_compare(mode="ranges"|"snapshot")`,
+`vice_memory_banks` (use `bank="ram"` for RAM under the ROMs).
+
+Breakpoints: `vice_checkpoint_add(start, end, load, store, exec, stop)`,
+`vice_checkpoint_set_condition`, `vice_checkpoint_set_ignore_count`, `vice_checkpoint_toggle`,
+`vice_checkpoint_delete`, `vice_checkpoint_list`, `vice_watch_add` (memory access),
+`vice_checkpoint_group_*` (enable/disable sets together), `vice_backtrace`.
+
+Code: `vice_disassemble(address, count, show_symbols)`, `vice_symbols_load(path)` (VICE `.vs`
+or KickAssembler format), `vice_symbols_lookup(name | address)`, `vice_coverage_start`,
+`vice_coverage_stop`, `vice_coverage_read(start, end)` (which addresses executed: code vs data).
+
+Chips: `vice_vicii_get_state`, `vice_sprite_get`, `vice_sprite_inspect(sprite_number)` (ASCII
+render), `vice_sid_get_state`, `vice_cia_get_state(cia)`, and the matching `*_set*` tools
+(changes machine state, ask first). `vice_machine_config_get` lists chips and memory map.
+
+Timing: `vice_cycles_stopwatch(action="reset"|"read"|"reset_and_read")`.
+
+Display: `vice_display_screenshot(path, format)` (write a file under `build/` and view it),
+`vice_display_get_dimensions`.
+
+Input: `vice_keyboard_type(text)` (`\n` is Return; uppercase ASCII shows as uppercase),
+`vice_keyboard_petscii(data)` (raw bytes into the KERNAL buffer), `vice_keyboard_key_press`,
+`vice_keyboard_matrix` and `vice_keyboard_chord` (for programs that scan the matrix
+directly), `vice_keyboard_restore`, `vice_joystick_set`, `vice_joystick_tap`,
+`vice_paddle_set`.
+
+Media: `vice_autostart(path)`, `vice_disk_attach/detach(unit, path)`, `vice_disk_list(unit)`,
+`vice_disk_read_sector(unit, track, sector)`. Ask before attaching or autostarting anything
+other than the project's own build.
+
+Snapshots: `vice_snapshot_save(name, description)`, `vice_snapshot_load(name)`,
+`vice_snapshot_list`, `vice_snapshot_delete`.
+
+## Quirks
+
+- Snapshots are written to `$XDG_CONFIG_HOME/vice/mcp_snapshots/` (`~/.config/vice/...`),
+  shared by all projects. Prefix names with the project name, e.g. `cp40y-baseline`.
+  `.vsf` files there also work with the graphics extraction skill.
+- Paths in tool arguments are opened by the VICE process. Use absolute paths.
+- Labels change on every build. After `just build`, call `vice_symbols_load` again.
+
+## Frame-stepped play
+
+To play or test a real-time program: stop the machine, set input (`vice_joystick_set`),
+`vice_frame_advance(frames=N)`, read state (memory, screenshot), decide, repeat. The program
+waits for you between steps.
