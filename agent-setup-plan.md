@@ -629,11 +629,16 @@ labels with `vice_symbols_load` (skills and template AGENTS.md say so).
 Open:
 - Done: the `--mcp-live` bridge rewrote `~/.RetroDebugger/settings.dat`/`settings.hjson` and
   created `crash-reports/` (seen during the agent run), which could clobber settings of a
-  running GUI. `retrodebugger-mcp-live` now starts it with `HOME` under `$XDG_RUNTIME_DIR`;
-  the template's mcp.json uses it. Checked: bridge connects (54 tools, `retro_cpu_status`
+  running GUI. `retrodebugger-mcp-live` now starts it with `MT_SETTINGS_DIR` (MTEngineSDL's
+  settings folder override) and `XDG_CACHE_HOME` (one log file per run otherwise lands in
+  `~/.cache/MTEngine`) under `$XDG_RUNTIME_DIR`; the template's mcp.json uses it. Checked: bridge connects (54 tools, `retro_cpu_status`
   OK) and `~/.RetroDebugger` stays byte-identical. GUI settings stay global in
   `~/.RetroDebugger` (chosen over per-project HOME, which would also move GTK settings and
   file dialogs).
+- Done: RetroDebugger reloads the last PRG/D64 from `PathPRG`/`PathD64` in `settings.dat` on
+  every start, stored exactly as given on the command line. A relative `-prg build/...`
+  therefore failed when RetroDebugger started elsewhere ("Error loading PRG file"). The
+  template's RetroDebugger recipes now pass absolute paths via `justfile_directory()`.
 - RetroDebugger's WebSockets server listens on all interfaces (`*:3563`), not 127.0.0.1,
   so the debugger is reachable from the network while it is enabled.
 - `-wait 2500 -symbols ...` arguments make the VICE core inside RetroDebugger log

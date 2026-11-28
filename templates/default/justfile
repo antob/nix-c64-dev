@@ -15,7 +15,11 @@ release_d64 := build_dir / release_name + ".d64"
 # -debugdump writes the .dbg file for RetroDebugger, -vicesymbols the .vs labels for VICE.
 kickass_flags := "-debug -debugdump -vicesymbols -showmem"
 vice_flags := "-silent -sidenginemodel 256"
-rd_flags := "-wait 2500 -symbols " + vs + " -debuginfo " + dbg
+
+# RetroDebugger stores the last PRG/D64 path and reloads it on every start, so it gets
+# absolute paths.
+root := justfile_directory()
+rd_flags := "-wait 2500 -symbols '" + root / vs + "' -debuginfo '" + root / dbg + "'"
 
 [private]
 default: build
@@ -42,13 +46,13 @@ run-disk: disk
 
 # RetroDebugger GUI with labels and debug info, for you and the agent
 debug: build
-    retrodebugger-devel {{ rd_flags }} -prg {{ prg }} -autojmp &
+    retrodebugger-devel {{ rd_flags }} -prg '{{ root / prg }}' -autojmp &
 
 alias rd := debug
 
 # RetroDebugger on the D64
 debug-disk: disk
-    retrodebugger-devel {{ rd_flags }} -d64 {{ d64 }} -autorundisk &
+    retrodebugger-devel {{ rd_flags }} -d64 '{{ root / d64 }}' -autorundisk &
 
 # No -moncommands: it opens the monitor at startup, which stops the machine before autostart.
 # The agent loads build/main.vs with vice_symbols_load instead.

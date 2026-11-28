@@ -20,7 +20,7 @@ Some C64 development tools in a Nix flake
 - RetroDebugger v1.0.0 (master, `retrodebugger`)
 - RetroDebugger devel 2026-11-04 (`retrodebugger-devel`, binary `retrodebugger-devel`, extra MCP tools: timeline, memory last access, disk and 1541 drive)
 - RetroDebugger MCP skill (`retrodebugger-skill`, from the devel source)
-- `retrodebugger-mcp-live`: starts the devel `--mcp-live` bridge with a throwaway `HOME` under `$XDG_RUNTIME_DIR`, so pi sessions do not rewrite `~/.RetroDebugger`
+- `retrodebugger-mcp-live`: starts the devel `--mcp-live` bridge with its settings and logs under `$XDG_RUNTIME_DIR`, so pi sessions do not rewrite `~/.RetroDebugger` or add logs to `~/.cache/MTEngine`
 - Spindle 3.1
 - unp64 2.43 (generic C64 unpacker; no upstream licence, marked unfree)
 - vice-mcp 4.0.0 (VICE 3.10 with an MCP server; binaries have a `-mcp` suffix, e.g. `x64sc-mcp -mcpserver`)
