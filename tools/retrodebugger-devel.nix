@@ -72,6 +72,22 @@ pkgs.gcc13Stdenv.mkDerivation {
     patchShebangs . ../MTEngineSDL
     substituteInPlace ../MTEngineSDL/platform/Linux/build-usockets.sh \
       --replace-fail 'make -C "$USOCKETS_WORK"' 'make AR=gcc-ar -C "$USOCKETS_WORK"'
+
+    # The --mcp-live bridge only relays calls to the GUI, but upstream still starts the
+    # emulation threads in it: a hidden C64 at full speed (about 1.3 cores) per pi session.
+    substituteInPlace src/Screens/CViewC64.cpp \
+      --replace-fail 'else if (c64SettingsRunVice || C64UFixtureMenuExposureIsActive())' \
+                     'else if ((c64SettingsRunVice || C64UFixtureMenuExposureIsActive()) && !(mcpServer != NULL && mcpServer->isBridgeMode))' \
+      --replace-fail 'if (c64SettingsRunAtari800)' \
+                     'if (c64SettingsRunAtari800 && !(mcpServer != NULL && mcpServer->isBridgeMode))' \
+      --replace-fail 'if (c64SettingsRunNestopia)' \
+                     'if (c64SettingsRunNestopia && !(mcpServer != NULL && mcpServer->isBridgeMode))'
+
+    # Headless mode turns vsync off and nothing else throttles the render loop, so the
+    # bridge redraws its invisible UI as fast as it can (a full core plus Mesa threads).
+    substituteInPlace ../MTEngineSDL/src/Engine/Core/Render/VID_Main.cpp \
+      --replace-fail 'GUI_PostRenderEndFrame();' \
+                     'GUI_PostRenderEndFrame(); if (gHeadlessMode) SYS_Sleep(16);'
     for d in . ../MTEngineSDL; do
       git -C $d init -q
       git -C $d add -A

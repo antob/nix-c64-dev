@@ -21,6 +21,9 @@ vice_flags := "-silent -sidenginemodel 256"
 root := justfile_directory()
 rd_flags := "-wait 2500 -symbols '" + root / vs + "' -debuginfo '" + root / dbg + "'"
 
+# GUI programs run detached (setsid -f) with their output in build/<tool>.log, so they
+# survive the terminal and do not write into it.
+
 [private]
 default: build
 
@@ -35,31 +38,31 @@ disk: build
 
 # Run in VICE (no MCP)
 run: build
-    x64sc {{ vice_flags }} {{ prg }} &
+    setsid -f x64sc {{ vice_flags }} {{ prg }} > {{ build_dir }}/vice.log 2>&1
 
 # Run the D64 in VICE
 run-disk: disk
-    x64sc {{ vice_flags }} {{ d64 }} &
+    setsid -f x64sc {{ vice_flags }} {{ d64 }} > {{ build_dir }}/vice.log 2>&1
 
 # The retrodebugger MCP server (--mcp-live) connects once "WebSockets debugger
 # server" is enabled in RetroDebugger's Settings menu (saved, so only once).
 
 # RetroDebugger GUI with labels and debug info, for you and the agent
 debug: build
-    retrodebugger-devel {{ rd_flags }} -prg '{{ root / prg }}' -autojmp &
+    setsid -f retrodebugger-devel {{ rd_flags }} -prg '{{ root / prg }}' -autojmp > {{ build_dir }}/retrodebugger.log 2>&1
 
 alias rd := debug
 
 # RetroDebugger on the D64
 debug-disk: disk
-    retrodebugger-devel {{ rd_flags }} -d64 '{{ root / d64 }}' -autorundisk &
+    setsid -f retrodebugger-devel {{ rd_flags }} -d64 '{{ root / d64 }}' -autorundisk > {{ build_dir }}/retrodebugger.log 2>&1
 
 # No -moncommands: it opens the monitor at startup, which stops the machine before autostart.
 # The agent loads build/main.vs with vice_symbols_load instead.
 
 # VICE with the MCP server on 127.0.0.1:6520, for the agent
 vice-mcp: build
-    x64sc-mcp {{ vice_flags }} -mcpserver -autostart {{ prg }} &
+    setsid -f x64sc-mcp {{ vice_flags }} -mcpserver -autostart {{ prg }} > {{ build_dir }}/vice-mcp.log 2>&1
 
 # Regenerator 2000 TUI on a binary, MCP server on 127.0.0.1:3000
 r2000 file:

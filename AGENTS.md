@@ -91,6 +91,7 @@ Things learned during the 1.0 upgrade:
 - uSockets is built with `-flto`; plain `ar` from nixpkgs does not load the LTO plugin, so `build-usockets.sh` is patched to `make AR=gcc-ar`. Symptom without it: undefined `us_*` references at the final link.
 - SDL3 is static with `SDL_DEPS_SHARED` on, so it dlopens X11, Wayland, PulseAudio and others. These are in `runtimeDependencies` so autoPatchelf adds them to the RPATH. SDL3's `.note.dlopen` also lists `libsteam_api.so` and `libGLES_CM.so.1`, which are ignored.
 - Quick check without a window: pipe `initialize`, `notifications/initialized` and `tools/list` JSON-RPC lines into `retrodebugger-devel --mcp-headless`.
+- Two patches for the `--mcp-live` bridge, which upstream starts as a full headless app: `CViewC64.cpp` skips the emulation threads in bridge mode, and MTEngineSDL's `VID_RenderLoop` sleeps 16 ms per frame when `gHeadlessMode` (headless turns vsync off and nothing else throttles the loop). Bridge CPU went from about 135 % to 5-7 %; call latency stayed at 0.1-0.2 ms. Memory stays around 2.2 GB because the emulator cores are still initialised. Measure with a per-thread sample of `/proc/<pid>/task/*/stat`.
 
 ### Testing the MCP servers without a display
 

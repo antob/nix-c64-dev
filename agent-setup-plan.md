@@ -665,8 +665,9 @@ None. All questions are answered under Decisions.
 
 ## Resume notes
 
-- Next step: convert cp40y. Remaining open item: RetroDebugger's WebSockets server listens
-  on all interfaces. Do not touch `~/Projects/C64/cp40y`
+- Next step: finish the fresh-project test run in `test-project-guide.md` (it has its own
+  "Resume here" section with uncommitted work and the next steps), then convert cp40y.
+  Remaining open item: RetroDebugger's WebSockets server listens on all interfaces. Do not touch `~/Projects/C64/cp40y`
   (decision 12).
 - Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
   (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on

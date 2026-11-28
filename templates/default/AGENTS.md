@@ -8,6 +8,7 @@ the MCP commands resolve.
 
 - `src/main.asm`: entry point. Other sources and data are included from it.
 - `build/`: build output (`main.prg`, `main.dbg` for RetroDebugger, `main.vs` VICE labels). Not tracked.
+  Emulators started by `just` log to `build/vice.log`, `build/vice-mcp.log` and `build/retrodebugger.log`; read them when an emulator misbehaves.
 - `skills/`: project-specific agent skills.
 - `originals/`: unmodified input binaries and disk images, when reverse engineering. Read only.
 - `analysis/`: everything derived from `originals/` (unpacked files, disassembly, notes).
