@@ -2,12 +2,13 @@
 
 pkgs.stdenv.mkDerivation rec {
   pname = "dali";
-  version = "v1.2";
+  version = "0.3.5";
 
   src = pkgs.fetchFromGitHub {
     owner = "bboxy";
     repo = "bitfire";
-    rev = version;
+    # Dali has no own tags; it ships inside Bitfire.
+    rev = "v1.2";
     sha256 = "sha256-GJk69HO2VausNRcemur8Kw7eDxw5kTwpqTYGwKmNBu8=";
     fetchSubmodules = true;
   };
