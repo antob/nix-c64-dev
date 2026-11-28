@@ -1,0 +1,70 @@
+# AGENTS.md
+
+Nix flake that packages C64 development tools. No application code lives here except `tools/bitmap2spr/bitmap2spr.py` and the man pages.
+
+## Layout
+
+- `flake.nix`: one `packages` attrset, built per system with `flake-utils.eachDefaultSystem`. Each entry is `import ./path { inherit pkgs; }`.
+- `tools/<name>.nix`: one derivation per tool, taking `{ pkgs }`. `tools/bitmap2spr/` is a directory because it ships its own script.
+- `docs/manpages/man99/*.99`: 6502 opcode man pages (section 99), packaged by `docs/manpages.nix`.
+- `README.md`: "Provided tools" list with versions. Update it when a tool version changes.
+
+| Package | Source | Notes |
+|---|---|---|
+| `dali` | `bboxy/bitfire` tag, submodules | builds in `packer/dali`, needs `acme` |
+| `exomizer` | bitbucket zip | |
+| `kickassembler` | `theweb.dk/KickAssembler/KickAssembler.zip` | URL is unversioned. The hash breaks whenever upstream publishes a new release |
+| `retrodebugger` | `slajerek/RetroDebugger` + `MTEngineSDL` + `uSockets` | see below |
+| `spindle` | linusakesson.net zip | needs `xa` |
+| `bitmap2spr` | local Python script | Pillow |
+| `c64-manpages` | local | |
+
+## Commands
+
+```
+nix build .#<package>          # result symlink is gitignored
+nix eval --raw .#packages.x86_64-linux.<package>.name
+nix flake update nixpkgs
+```
+
+`nix eval` is the cheap way to check a change. Building RetroDebugger takes a long time (it compiles llama.cpp).
+
+## Updating a fetched source
+
+- Set the hash to `pkgs.lib.fakeHash` and build. Copy the `got:` value.
+- When more than one fetcher changes in the same build, give each a distinct placeholder (`sha256-AAAA...=`, `sha256-BBBB...=`). Fixed-output fetches run in parallel, so the first mismatch reported can belong to any of them.
+- Never reuse one fetcher's hash for another. `fetchFromGitHub` names every output `source`, so equal hashes resolve to the same store path and Nix silently substitutes the wrong tree. Symptom: the build looks for files that belong to the other repo.
+- When changing `rev`, also reset `hash`. Otherwise the old store path is reused.
+
+## RetroDebugger
+
+`tools/retrodebugger.nix` builds three derivations, mirroring upstream `build-linux.sh`:
+
+1. `usockets`: static `uSockets.a`.
+2. `mtengine` (MTEngineSDL): built with cmake. The whole source and build tree are copied to `$out`, because RetroDebugger's CMakeLists expects `../MTEngineSDL/` next to it.
+3. RetroDebugger: `unpackPhase` lays out `./MTEngineSDL` and `./RetroDebugger` side by side.
+
+Things learned during the 1.0 upgrade:
+
+- Both repos track `master` commits, not tags. `v1.0.0` references `src/Plugins/FlameTiles`, which was never committed. MTEngineSDL `v3.18` lacks `src/Embedded/Fonts`. Check upstream tags before switching back to one.
+- RetroDebugger and MTEngineSDL must be from roughly the same date. RetroDebugger uses engine headers and classes (for example `CTestSuite`) that change between versions.
+- MTEngineSDL needs `fetchSubmodules = true`. RetroDebugger links `libllama_cpp.a` and `libftxui.a` unconditionally, so llama.cpp and FTXUI cannot be disabled.
+- MTEngineSDL `cmakeFlags`:
+  - `-DMT_ENABLE_MBEDTLS=OFF`, as upstream's build script does.
+  - `-DMT_GGML_NATIVE=OFF` so the build does not depend on the build machine's CPU.
+  - `-DGGML_OPENMP=OFF` because RetroDebugger's link line does not include libgomp.
+- Upstream uses `gcc13Stdenv`. Upstream commits mention fixes for GCC 13+, so check them when a build fails on compiler errors.
+- `sysprof-capture-4 not found` warnings from pkg-config are harmless.
+- Useful upstream sources: `build-linux.sh` (build order and cmake flags), `CMakeLists.txt` `target_link_libraries(retrodebugger ...)` (which engine archives are required), MTEngineSDL `.gitmodules`.
+
+### Runtime crash: nixpkgs vs host Mesa
+
+If `retrodebugger` segfaults at startup in `CSlrMutex::Lock` / `VID_PostImageBinding`, `SDL_CreateWindow` returned NULL. RetroDebugger does not check for that. The usual cause is a stale `flake.lock`: the flake's libgbm and glibc are older than the host's Mesa in `/run/opengl-driver`, so EGL fails to initialize. Fix with `nix flake update nixpkgs`. `LD_PRELOAD` of the host libgbm does not work because the glibc versions differ.
+
+To debug: `coredumpctl info <pid>` for the stack, then gdb (`nix shell nixpkgs#gdb`) on `result/bin/.retrodebugger-wrapped`. Settings live in `~/.RetroDebugger/`. Use `HOME=/tmp/...` to rule them out.
+
+## Conventions
+
+- Conventional Commits (`feat:`, `fix:`, `chore:`).
+- Nix files use nixfmt (RFC style) formatting.
+- Comments only for non-obvious reasons, such as why a rev is not a tag.
