@@ -4,7 +4,7 @@ Nix flake that packages C64 development tools. No application code lives here ex
 
 ## Layout
 
-- `flake.nix`: one `packages` attrset, built per system with `flake-utils.eachDefaultSystem`. Each entry is `import ./path { inherit pkgs; }`.
+- `flake.nix`: one `packages` attrset and `devShells.default`, built per system with `flake-utils.eachDefaultSystem`. Each package is `import ./path { inherit pkgs; }`. The dev shell holds every package plus the nixpkgs tools a C64 project needs.
 - `tools/<name>.nix`: one derivation per tool, taking `{ pkgs }`. `tools/bitmap2spr/` is a directory because it ships its own script.
 - `docs/manpages/man99/*.99`: 6502 opcode man pages (section 99), packaged by `docs/manpages.nix`.
 - `README.md`: "Provided tools" list with versions. Update it when a tool version changes.
@@ -17,6 +17,10 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `retrodebugger` | `slajerek/RetroDebugger` + `MTEngineSDL` + `uSockets` | see below |
 | `spindle` | linusakesson.net zip | needs `xa` |
 | `bitmap2spr` | local Python script | Pillow |
+| `c64-roms` | nixpkgs `vice` | symlink farm, `C64_ROM_DIR` |
+| `c64ref` | `mist64/c64ref` master commit | source tree in `share/c64ref`, `C64REF` |
+| `retro-archaeology-skills` | `c64cryptoboy/retro-archaeology-skills` main commit | whole tree, scripts made executable for `patchShebangs`. `passthru.python` is the dev shell's Python |
+| `retrodebugger-skill` | `retrodebugger.src` | `docs/mcp/*.md` with frontmatter added. Separate so it does not rebuild RetroDebugger |
 | `c64-manpages` | local | |
 
 ## Commands

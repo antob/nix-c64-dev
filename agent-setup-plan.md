@@ -1,6 +1,6 @@
 # Agent-driven C64 development: plan
 
-Status: investigation done, decisions made, nothing implemented. Sources inspected 2026-11-28.
+Status: Phase 1 done except the RetroDebugger `devel` switch (split out as Phase 1b). Sources inspected 2026-11-28.
 
 ## Decisions
 
@@ -328,6 +328,44 @@ C64 project repo (yours)
   `postInstall`, the upstream file has none).
 - `devShells.default` with all of the above.
 
+Done (2026-11-28):
+
+- New packages `c64ref`, `c64-roms`, `retro-archaeology-skills`, `retrodebugger-skill`, and
+  `devShells.default`. Built and checked: all commands resolve in the shell,
+  `rom-tool.py verify` passes against `C64_ROM_DIR` (vice 3.10), `man -w lda` works.
+- Python env (Pillow, mido, py65) lives in `retro-archaeology-skills.passthru.python` and is
+  listed first in the shell, because `bitmap2spr` propagates a bare `python3`. chiptunesak
+  (one music example) is not in nixpkgs and is left out. lilypond left out.
+- Upstream scripts have no exec bit; the derivation sets it on `*.py` files with a shebang
+  so `patchShebangs` points them at the env.
+- The skill is a separate derivation built from `retrodebugger.src` instead of
+  `postInstall`, so it does not force a RetroDebugger rebuild. Upstream's sibling docs
+  (`drive1541.md` etc., devel only) are linked by relative path from the skill, so they are
+  installed next to `SKILL.md`, not under `references/`. Currently built from master, which
+  only has the skill file.
+
+### Phase 1b: RetroDebugger `devel`
+
+Not done. The devel build system is different from master:
+
+- `MTENGINE_REF` = `origin/devel`. MTEngineSDL `devel` head is `9f6d9f7` (2026-10-29),
+  which matches RD devel `82a8988` (2026-11-04).
+- RD `build-linux.sh` only execs `MTEngineSDL/tools/appbuild/app-build-linux.sh --app-dir`.
+  That driver runs `tools/mtcaps/mtcaps.py resolve` (python3) on RD's `mtengine.caps`,
+  takes a build lock, caches under `${MTENGINE_BUILD_ROOT:-$XDG_CACHE_HOME/mtengine}`, then
+  runs the engine `build-linux.sh` (deps + engine) and the app cmake/make.
+- RD's caps turn off llama.cpp, mbedTLS, FTXUI, ffmpeg, image codecs. So no submodules are
+  needed and the build should be much shorter than master's.
+- SDL3 3.4.14 and uSockets are vendored in MTEngineSDL (no nixpkgs SDL2, no separate
+  uSockets derivation). libjpeg-turbo 3.2.0 is always built and downloaded with curl by
+  `platform/Linux/build-jpeg.sh`: prefetch it and place it where the script looks.
+- Likely shape: one derivation, unpack both trees side by side, `HOME`/`MTENGINE_BUILD_ROOT`
+  in `$TMPDIR`, `patchShebangs`, run the driver (or replicate its steps), install
+  `build/retrodebugger`. Check `MT_GGML_NATIVE` handling (driver forces ON on x86_64) and
+  that SDL3's dlopen of X11/Wayland/PulseAudio finds libraries at runtime (needs RPATH or
+  wrapper `LD_LIBRARY_PATH`).
+- After it builds, `retrodebugger-skill` picks up the devel docs automatically.
+
 ### Phase 2: source-built packages
 
 New derivations that are not in nixpkgs. Each gets a `packages.<name>` entry, goes into
@@ -472,7 +510,7 @@ None. All questions are answered under Decisions.
 
 ## Resume notes
 
-- Next step: Phase 1. Stop after it for review. Do not touch `~/Projects/C64/cp40y`
+- Next step: review Phase 1, then Phase 1b (RetroDebugger devel). Stop after each for review. Do not touch `~/Projects/C64/cp40y`
   (decision 12).
 - Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
   (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on
@@ -496,4 +534,7 @@ None. All questions are answered under Decisions.
     not picked up as skills. `skills/` in retro-archaeology-skills has no loose `.md` files.
   - Pointing at `skills/` also loads `retrodebugger-windows-build`. List skill dirs
     individually to exclude it.
-- Investigation clones in `/tmp/c64inv/` (rd, rd-devel, ras) are throwaway; re-fetch if gone.
+- Investigation clones in `/tmp/c64inv/` (rd, rd-devel, ras, mte.git = MTEngineSDL devel,
+  blobless bare) are throwaway; re-fetch if gone.
+- retro-archaeology-skills moved to `c64cryptoboy/retro-archaeology-skills` (the
+  `davidyoud` URL 404s). c64ref pinned at `39c6119` (2026-11-28).
