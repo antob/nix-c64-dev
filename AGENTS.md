@@ -14,8 +14,13 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `dali` | `bboxy/bitfire` tag, submodules | builds in `packer/dali`, needs `acme` |
 | `exomizer` | bitbucket zip | |
 | `kickassembler` | `theweb.dk/KickAssembler/KickAssembler.zip` | URL is unversioned. The hash breaks whenever upstream publishes a new release |
+| `png2prg` | `staD020/png2prg` tag | `buildGoModule`, no licence upstream, so `unfree` and listed in `allowUnfreePredicate` |
+| `regenerator2000` | `ricardoquesada/regenerator2000` tag | `buildRustPackage`, tests run. `--verify` calls `64tass`, `acme`, `cl65`, or `java -jar $KICKASS_JAR` |
+| `regenerator2000-skills` | `ricardoquesada/regenerator2000-template` commit | `.agent/skills` to `skills/`, `.agent/agents` to `agents/` (the program skill delegates to that subagent) |
 | `retrodebugger` | `slajerek/RetroDebugger` + `MTEngineSDL` + `uSockets` | see below |
 | `spindle` | linusakesson.net zip | needs `xa` |
+| `unp64` | `ricardoquesada/unp64` tag | make in `src/`. `log.c` patched for `-Werror=format-security`. No licence upstream, so `unfree` |
+| `vice-mcp` | `barryw/vice-mcp` tag | `vice.overrideAttrs`, `sourceRoot = source/vice`, `--enable-mcp-server` with libmicrohttpd, GTK3 UI only. Every binary renamed to `<name>-mcp` (symlinks re-pointed) so stock `vice` stays in the dev shell |
 | `bitmap2spr` | local Python script | Pillow |
 | `c64-roms` | nixpkgs `vice` | symlink farm, `C64_ROM_DIR` |
 | `c64ref` | `mist64/c64ref` master commit | source tree in `share/c64ref`, `C64REF` |

@@ -1,6 +1,6 @@
 # Agent-driven C64 development: plan
 
-Status: Phase 1 and 1b done. Sources inspected 2026-11-28.
+Status: Phases 1, 1b and 2 done. Sources inspected 2026-11-28.
 
 ## Decisions
 
@@ -41,7 +41,7 @@ Typical pre-agent project, to be converted after the template exists.
 - `Makefile`: `build`, `run` (x64sc), `debug` (c64debugger with `-debuginfo` and
   `-autojmp`), `disk`/`run-disk`/`debug-disk` (cc1541), `release` (exomizer sfx + D64),
   `clean`. KickAssembler flags `-debug -debugdump -showmem`, entry `src/main.asm`, output
-  `build/`.
+  `build/`. Runs `java -jar $(KICKASSJAR)` (`?= ./tools/KickAss.jar`).
 - `.vscode/settings.json` for the VS Code KickAssembler extension (debugger
   c64debugger with `-symbols` from `-vicesymbols` output).
 - `src/main.asm` + `macros.asm`, `assets/music/*.sid` loaded with `LoadSid`. Raster IRQ
@@ -52,6 +52,9 @@ Consequences for the template:
 - Convert the Makefile to a `justfile` (decision 7). Same recipe names: `build`, `run`,
   `debug`, `disk`, `run-disk`, `debug-disk`, `release`, `clean`. just has no file-based
   rebuild, so recipes that need the PRG depend on `build`; KickAssembler is fast enough.
+- The dev shell exports `KICKASS_JAR` only (the name Regenerator 2000 reads), not
+  `KICKASSJAR`. Recipes call the `kickass` wrapper; anything that needs the jar uses
+  `KICKASS_JAR`. cp40y's `KICKASSJAR` goes away with its Makefile.
 - devenv vs plain `mkShell`: see decision 8. Put the dev shell in this flake
   (`devShells.default`) so project flakes stay a few lines.
 - Add `-vicesymbols` to the KickAssembler flags so VICE gets labels, keep `-debugdump`
@@ -59,7 +62,7 @@ Consequences for the template:
 - Replace `c64debugger` (nixpkgs, old) with our `retrodebugger` in `debug` targets, and
   add `-symbols`/`-debuginfo` so labels show up in MCP disassembly.
 - New targets: `rd` (RetroDebugger GUI for the agent, WebSockets server on),
-  `vice-mcp` (`x64sc -mcpserver -moncommands build/main.vs -autostart build/main.prg`).
+  `vice-mcp` (`x64sc-mcp -mcpserver -moncommands build/main.vs -autostart build/main.prg`).
   Existing `run`/`debug` stay as they are.
 - Template ships `.envrc` (tracked in this repo under `templates/default/`, copied by
   `nix flake init`, gitignored in the project as today). With `mkShell` it shrinks to the
@@ -75,7 +78,7 @@ Outputs:
 - `packages.<system>.<tool>`: every tool individually (own derivations and re-exported
   nixpkgs ones), for use outside the dev shell, e.g.
   `nix run github:antob/nix-c64-dev#retrodebugger`.
-- `devShells.<system>.default`: all tools, plus `KICKASSJAR`, `MANPATH` (6502 man pages),
+- `devShells.<system>.default`: all tools, plus `KICKASS_JAR`, `MANPATH` (6502 man pages),
   `C64_ROM_DIR`, `C64REF`, and a shellHook that refreshes the `.c64-dev/` symlinks (skills,
   c64ref) in the project directory.
 - `templates.default`: the project skeleton (flake.nix, .envrc, justfile, AGENTS.md,
@@ -100,7 +103,7 @@ packages = [ extras ]; }` when a project needs more).
 1. Start the emulator(s) you want the agent to use, from the project shell:
    - `just rd`: RetroDebugger GUI with the program and debug info loaded, WebSockets
      server on. pi's `retrodebugger` MCP entry bridges to it (`--mcp-live`).
-   - `just vice-mcp`: x64sc with the MCP server on :6520, labels loaded.
+   - `just vice-mcp`: x64sc-mcp with the MCP server on :6520, labels loaded.
    - `just r2000 <file>`: Regenerator 2000 on a binary, MCP server on.
 2. Start `pi` in the project directory (inside the direnv shell, so MCP commands resolve).
    Servers that are not running show as disconnected and reconnect on the next call;
@@ -298,7 +301,7 @@ C64 project repo (yours)
        +-- pi agent
              skills: retro-archaeology-skills, retrodebugger-mcp, r2000-*, c64-dev-loop (ours)
              MCP: retrodebugger (stdio, --mcp-live bridge)  -> RetroDebugger GUI you run
-                  vice (http :6520)                         -> x64sc -mcpserver you run
+                  vice (http :6520)                         -> x64sc-mcp -mcpserver you run
                   regenerator2000 (http :3000 or stdio)     -> disassembly project
              bash: kickass, 64tass, acme, ca65, xa, exomizer, dali, unp64, c1541, cc1541,
                    petcat, sidplayfp, png2prg, python helpers
@@ -404,6 +407,25 @@ the dev shell, and a README line.
 - Ship as a separate binary name or a separate package so stock `vice` stays available.
 - Fallback if the build is painful: package the prebuilt Linux zip, or use vice64-mcp
   against stock VICE's binary monitor.
+
+#### Phase 2 result (2026-11-28)
+
+Done. All five packages build and are in the dev shell:
+
+- `regenerator2000` 1.0.0-beta0 (`buildRustPackage`, tests pass). Pure Rust, no native
+  deps. `--mcp-server-stdio` answers `tools/list`. Its `--verify` reads `KICKASS_JAR`,
+  which is the only jar variable the shell exports.
+- `regenerator2000-skills` (template `27d551c`): `skills/r2000-*` and `agents/` (the
+  `r2000_cbm_principal_swe.md` subagent that `r2000-analyze-program` delegates to; pi has
+  no subagents of that form, so the orchestrator skill may need adapting in Phase 4).
+  The template's `.mcp.json` uses HTTP `http://127.0.0.1:3000/mcp` with the TUI started as
+  `regenerator2000 --mcp-server <file>`, so the provisional mcp.json entry below stands.
+- `unp64` 2.43 and `png2prg` 1.12: no licence upstream, marked `unfree` and allowed in the
+  flake's `allowUnfreePredicate`. unp64 needed a one-line format-string patch.
+- `vice-mcp` 4.0.0 (VICE 3.10 base) as `vice.overrideAttrs`, GTK3 UI. Binaries are
+  renamed `*-mcp` (`x64sc-mcp`, `c1541-mcp`, ...) so stock `vice` stays usable. Checked
+  under xvfb: `x64sc-mcp -mcpserver` serves streamable HTTP on :6520, 66 `vice_*` tools.
+  Tool names use underscores (`vice_frame_advance`), not the dots in barryw's README.
 
 ### Phase 3: project template
 
@@ -517,7 +539,7 @@ None. All questions are answered under Decisions.
 
 ## Resume notes
 
-- Next step: Phase 2. Stop after it for review. Do not touch `~/Projects/C64/cp40y`
+- Next step: Phase 3 (project template). Stop after it for review. Do not touch `~/Projects/C64/cp40y`
   (decision 12).
 - Pins found during investigation: RetroDebugger `devel` = `82a89885f37bd26d8c9be0a358b4a809e326736a`
   (2026-11-04); pick an MTEngineSDL master commit from about the same date (see AGENTS.md on

@@ -14,10 +14,16 @@
     utils.lib.eachDefaultSystem (
       system:
       let
-        # nixpkgs marks exomizer as unfree.
+        # nixpkgs marks exomizer as unfree. unp64 and png2prg have no licence upstream.
         pkgs = import nixpkgs {
           inherit system;
-          config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "exomizer" ];
+          config.allowUnfreePredicate =
+            pkg:
+            builtins.elem (nixpkgs.lib.getName pkg) [
+              "exomizer"
+              "png2prg"
+              "unp64"
+            ];
         };
         p = self.packages.${system};
       in
@@ -30,6 +36,9 @@
           exomizer = pkgs.exomizer;
           bitmap2spr = import ./tools/bitmap2spr { inherit pkgs; };
           kickassembler = import ./tools/kickassembler.nix { inherit pkgs; };
+          png2prg = import ./tools/png2prg.nix { inherit pkgs; };
+          regenerator2000 = import ./tools/regenerator2000.nix { inherit pkgs; };
+          regenerator2000-skills = import ./tools/regenerator2000-skills.nix { inherit pkgs; };
           retro-archaeology-skills = import ./tools/retro-archaeology-skills.nix { inherit pkgs; };
           retrodebugger = import ./tools/retrodebugger.nix { inherit pkgs; };
           retrodebugger-devel = import ./tools/retrodebugger-devel.nix { inherit pkgs; };
@@ -39,6 +48,8 @@
             retrodebugger = p.retrodebugger-devel;
           };
           spindle = import ./tools/spindle.nix { inherit pkgs; };
+          unp64 = import ./tools/unp64.nix { inherit pkgs; };
+          vice-mcp = import ./tools/vice-mcp.nix { inherit pkgs; };
         };
 
         devShells.default = pkgs.mkShell {
@@ -50,9 +61,13 @@
             p.dali
             p.exomizer
             p.kickassembler
+            p.png2prg
+            p.regenerator2000
             p.retrodebugger
             p.retrodebugger-devel
             p.spindle
+            p.unp64
+            p.vice-mcp
           ]
           ++ (with pkgs; [
             vice
@@ -66,7 +81,7 @@
             just
           ]);
 
-          KICKASSJAR = "${p.kickassembler}/share/java/KickAss.jar";
+          KICKASS_JAR = "${p.kickassembler}/share/java/KickAss.jar";
           C64_ROM_DIR = "${p.c64-roms}";
           C64REF = "${p.c64ref}/share/c64ref";
 
