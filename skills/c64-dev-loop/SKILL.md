@@ -53,14 +53,17 @@ RetroDebugger (`retrodebugger` MCP):
 Save screenshots under `build/` and view the PNG. For text on screen, reading screen RAM and
 rendering it with the `c64-live-helpers` skill's `screen-text.py` is cheaper than an image.
 
-A hit checkpoint stops the machine. Resume explicitly when done inspecting.
+A hit checkpoint pauses the machine (`vice_ping` reports `paused`). Resume explicitly when
+done inspecting. Do not poll emulator state in loops: each MCP call can take about a second
+when a permission guard reviews it.
 
 ## Raster timing
 
 Measure, do not estimate by counting cycles by hand when the emulator is available.
 
-VICE: stop at the start label (checkpoint), `vice_cycles_stopwatch(action="reset")`, then
-`vice_run_until(address="end_label")` and `vice_cycles_stopwatch(action="read")`. Measured on
+VICE: pause at the start label (checkpoint or `vice_run_until`), `vice_cycles_stopwatch(action="reset")`,
+then `vice_run_until(address="end_label")`, check once that `vice_ping` reports `paused`, and
+`vice_cycles_stopwatch(action="read")`. Measured on
 the template's IRQ: two consecutive entries 19654 cycles apart, one PAL frame give or take
 interrupt jitter.
 

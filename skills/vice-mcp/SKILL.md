@@ -13,16 +13,23 @@ names use underscores (`vice_frame_advance`); barryw's README spells them with d
 ## Conventions
 
 - Addresses are strings: a number, `"$d020"`, `"0xd020"`, or a loaded label name.
-- `vice_ping` returns `execution: running|stopped`. Use it to see whether a checkpoint or
-  `vice_run_until` has stopped the machine.
-- `vice_run_until` returns at once; the machine stops later. Poll `vice_ping` or
-  `vice_registers_get`.
-- A hit checkpoint stops the machine until `vice_execution_run`.
+- `vice_ping` returns `execution: running` or `execution: paused`. A hit checkpoint, a
+  finished `vice_run_until` and `vice_execution_pause` all report `paused`; there is no
+  `stopped`.
+- `vice_run_until` returns at once; the machine pauses when the target or cycle limit is
+  reached. A checkpoint in code that runs every frame hits within 20 ms.
+- A hit checkpoint pauses the machine until `vice_execution_run`.
+- Do not poll in a loop. After a run with a checkpoint or `vice_run_until`, check
+  `vice_ping` once (a second time after a short wait at most). If it still reports
+  `running`, the target is not being reached: inspect the code or the checkpoint instead
+  of polling.
+- Each call can take about a second when a permission guard reviews MCP calls. Prefer few
+  calls: one `vice_memory_read` of a range rather than many small reads.
 
 ## Tools by task
 
 Execution: `vice_execution_run`, `vice_execution_pause`, `vice_execution_step(count,
-stepOver)`, `vice_run_until(address, cycles)`, `vice_frame_advance(frames)` (from a stopped
+stepOver)`, `vice_run_until(address, cycles)`, `vice_frame_advance(frames)` (from a paused
 machine), `vice_machine_reset(mode, run_after)` (ask first).
 
 Registers and memory: `vice_registers_get/set`, `vice_memory_read(address, size,
@@ -70,12 +77,12 @@ Snapshots: `vice_snapshot_save(name, description)`, `vice_snapshot_load(name)`,
 - Labels change on every build. After `just build`, call `vice_symbols_load` again.
   Do not start VICE with `-moncommands`: it opens the monitor at startup, which stops the
   machine before autostart, and `vice_symbols_lookup` found none of those labels.
-- If `vice_ping` reports `execution: stopped` with PC in the KERNAL reset code
+- If `vice_ping` reports `execution: paused` with PC in the KERNAL reset code
   (`$FCE2`...) and memory still shows the power-on pattern, the program never started. Ask
   the user to restart `just vice-mcp`.
 
 ## Frame-stepped play
 
-To play or test a real-time program: stop the machine, set input (`vice_joystick_set`),
+To play or test a real-time program: pause the machine (`vice_execution_pause`), set input (`vice_joystick_set`),
 `vice_frame_advance(frames=N)`, read state (memory, screenshot), decide, repeat. The program
 waits for you between steps.
