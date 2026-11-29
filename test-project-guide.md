@@ -1,6 +1,6 @@
 # Test project: agent-built intro
 
-Status (2026-11-29): phases A to E passed (E with findings), bridge CPU fixed. phase E re-run with KickAssembler export passed. phase F passed. Next: the Afterwards checklist, then cp40y. A new
+Status (2026-11-29): phases A to E passed (E with findings), bridge CPU fixed. phase E re-run with KickAssembler export passed. phase F passed. Afterwards checklist done (see below). Next: decide on the skill discovery fix, then cp40y. A new
 session starts at "Resume here" below.
 
 Goal: exercise the whole setup on a fresh project before converting cp40y. Work through
@@ -392,3 +392,32 @@ Findings:
   against the phase E project (works). `verify-export` is untested (needs java and
   `KICKASS_JAR` from the dev shell).
 - Not done: the `c64-reverse` skill (option 3), pending how the prompt-only run behaves.
+
+### Afterwards checklist (2026-11-29)
+
+`git log` in agent-test: only "Template baseline". All agent work (src/main.asm, analysis/)
+is uncommitted, plus `AGENTS.md` and `justfile` changes from `c64-dev-sync`. Session
+timestamps in `~/.pi/agent/sessions/...agent-test--` are UTC (CET minus one hour).
+
+Skills and references actually read (from tool calls, not the skill list), per session:
+
+| Phase | Read | Not read |
+|---|---|---|
+| B (both runs) | `vice-mcp`, `c64-dev-loop` (second run), c64-kb `pitfalls/raster-and-badline.md` (named in prompt), `techniques/raster.md` | |
+| C | `retrodebugger-mcp` | `c64-dev-loop`, c64-kb |
+| D | `c64-live-helpers` (SKILL.md and `screen-text.py`) | `vice-mcp`, `$C64_DOCS` VIC article |
+| E (first) | `r2000-analyze-basic/blocks/routine`, `6502-disassembly` | `6502-commenting`, `r2000-analyze-*` partly |
+| E (re-run) | same, plus `c64ref` `c64disasm_en.txt` (ROM commentary, not named in the prompt) | |
+| F | c64-kb `pitfalls/sid.md` (named in prompt) | `vice-mcp`, `c64-dev-loop` |
+
+Discovered without being named: `c64-live-helpers` (D, matched "screen-text"), the
+`regenerator2000-skills` and `6502-disassembly` skills (E), and `c64ref` (E re-run).
+
+Pattern: the agent reads the skill the prompt points at or the first obvious match, and skips
+the general `vice-mcp` and `c64-dev-loop` skills. That explains the phase D errors
+(`vice_memory_read` numeric address, `sprite` instead of `sprite_number`) and the phase F
+polling of about 1,350 reads: the rules were in `vice-mcp`, which neither session read.
+Options (not done): (1) put the three or four critical rules (string addresses, no polling,
+sequence calls in codemode, `paused`) into the template `AGENTS.md`, which is always loaded;
+(2) make the `vice-mcp` skill description trigger on any `vice_*` tool use; both together are
+cheap.
