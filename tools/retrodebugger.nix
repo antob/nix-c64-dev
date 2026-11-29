@@ -1,148 +1,158 @@
 { pkgs }:
 
 let
-  usockets = pkgs.gcc13Stdenv.mkDerivation {
-    pname = "uSockets";
-    version = "0.8.8";
+  inherit (pkgs) lib;
 
-    src = pkgs.fetchFromGitHub {
-      owner = "uNetworking";
-      repo = "uSockets";
-      rev = "v0.8.8";
-      sha256 = "sha256-ZlyY2X0aDdjfV0zjcecOLaozwp1crDibx6GBbUnDyAk=";
-    };
-
-    patchPhase = ''
-      sed -i 's/lib.exe.*|| //' ./Makefile
-    '';
-
-    buildPhase = ''
-      AR=gcc-ar make -j$(nproc)
-    '';
-
-    installPhase = ''
-      mkdir -p $out
-      cp -r . $out
-    '';
-
-    meta = with pkgs.lib; {
-      description = "µSockets is the non-blocking, thread-per-CPU foundation library used by µWebSockets.";
-      homepage = "https://github.com/uNetworking/uSockets";
-      license = licenses.gpl3;
-      platforms = platforms.linux;
-    };
+  # RetroDebugger devel builds against MTEngineSDL devel (MTENGINE_REF = origin/devel).
+  mtengine-src = pkgs.fetchFromGitHub {
+    owner = "slajerek";
+    repo = "MTEngineSDL";
+    rev = "9f6d9f7f645e486b0db0285c1f6a7099cca4e622";
+    hash = "sha256-fc9Zo/2nTwSvk0IoFuopWbAnilCoCGNQHMSF+guuq28=";
   };
 
-  mtengine = pkgs.gcc13Stdenv.mkDerivation {
-    pname = "MTEngineSDL";
-    version = "3.18-unstable-2026-10-29";
-
-    src = pkgs.fetchFromGitHub {
-      owner = "slajerek";
-      repo = "MTEngineSDL";
-      # Tracks master: the v3.18 tag lacks src/Embedded/Fonts.
-      rev = "303e6551137e39a58a3f637dd30d08f2a83047e2";
-      fetchSubmodules = true;
-      hash = "sha256-pJZsC01cQHcwb6a243MRvldQzzDGE6DkQj6fe5OBewM=";
-    };
-
-    # RetroDebugger links libllama_cpp.a and libftxui.a, so those submodules must stay enabled.
-    # OpenMP is off because RetroDebugger does not link libgomp.
-    cmakeFlags = [
-      "-DMT_ENABLE_MBEDTLS=OFF"
-      "-DMT_GGML_NATIVE=OFF"
-      "-DGGML_OPENMP=OFF"
-    ];
-
-    nativeBuildInputs = with pkgs; [
-      pkg-config
-      cmake
-      clang
-    ];
-
-    buildInputs = with pkgs; [
-      SDL2
-      gtk3
-      alsa-lib
-    ];
-
-    inherit usockets;
-    patchPhase = ''
-      mkdir -p ./platform/Linux/libs
-      cp -f "$usockets/uSockets.a" ./platform/Linux/libs/uSockets.a
-    '';
-
-    installPhase = ''
-      mkdir -p $out
-      cp -r ../. $out
-    '';
-
-    meta = with pkgs.lib; {
-      description = "A SDL2+ImGui engine for macOS, Linux and MS Windows.";
-      homepage = "https://github.com/slajerek/MTEngineSDL";
-      license = licenses.mit;
-      platforms = platforms.linux;
-    };
+  # Downloaded by MTEngineSDL's platform/Linux/build-jpeg.sh; pin and hash from that script.
+  libjpeg-turbo-src = pkgs.fetchurl {
+    url = "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.0.tar.gz";
+    hash = "sha256-bzAJLO+fuDl3lkZgj07hSuPLrJicR/oF6EGwhB8Jh44=";
   };
 
+  # The vendored SDL3 is linked statically with SDL_DEPS_SHARED on, so it dlopens these.
+  sdlRuntimeLibs = with pkgs; [
+    alsa-lib
+    dbus
+    libdecor
+    libdrm
+    libgbm
+    libGL
+    libpulseaudio
+    libusb1
+    libx11
+    libxcb
+    libxcursor
+    libxext
+    libxfixes
+    libxi
+    libxkbcommon
+    libxrandr
+    libxscrnsaver
+    libxtst
+    pipewire
+    systemdLibs
+    vulkan-loader
+    wayland
+  ];
 in
 pkgs.gcc13Stdenv.mkDerivation {
   pname = "RetroDebugger";
-  version = "1.0.0-unstable-2026-11-03";
+  version = "1.0.0-unstable-2026-11-04";
 
   src = pkgs.fetchFromGitHub {
     owner = "slajerek";
     repo = "RetroDebugger";
-    # Tracks master: the v1.0.0 tag does not build (missing src/Plugins/FlameTiles).
-    rev = "73e134275992a5fc9e922065b9f04ad5a7511e9c";
-    hash = "sha256-QR1JLbBgb+HQOkuMrCogPEHlrrwcaOswqx8KDyooFoM=";
+    # Tracks devel: it has the MCP timeline, last-access and 1541 drive tools that master lacks.
+    rev = "82a89885f37bd26d8c9be0a358b4a809e326736a";
+    hash = "sha256-zMHKVIpWBNcRUnG52Y2N4QRCdX4XkpeUrjdcgYSq39g=";
   };
 
-  inherit mtengine;
-
+  # build-linux.sh expects ../MTEngineSDL next to the app.
   unpackPhase = ''
     runHook preUnpack
-
-    mkdir -p ./MTEngineSDL
-    mkdir -p ./RetroDebugger
-
-    cp -r "$mtengine/." ./MTEngineSDL
-    cp -r "$src/." ./RetroDebugger
-
-    sourceRoot=./RetroDebugger
+    cp -r ${mtengine-src} MTEngineSDL
+    cp -r $src RetroDebugger
+    chmod -R u+w MTEngineSDL RetroDebugger
+    sourceRoot=RetroDebugger
     runHook postUnpack
   '';
 
+  # uSockets is compiled with -flto, and plain ar in nixpkgs does not load the LTO plugin.
+  # mtcaps.py and the driver read the engine revision with git, so both trees
+  # become single-commit repos.
+  postPatch = ''
+    patchShebangs . ../MTEngineSDL
+    substituteInPlace ../MTEngineSDL/platform/Linux/build-usockets.sh \
+      --replace-fail 'make -C "$USOCKETS_WORK"' 'make AR=gcc-ar -C "$USOCKETS_WORK"'
+
+    # The --mcp-live bridge only relays calls to the GUI, but upstream still starts the
+    # emulation threads in it: a hidden C64 at full speed (about 1.3 cores) per pi session.
+    substituteInPlace src/Screens/CViewC64.cpp \
+      --replace-fail 'else if (c64SettingsRunVice || C64UFixtureMenuExposureIsActive())' \
+                     'else if ((c64SettingsRunVice || C64UFixtureMenuExposureIsActive()) && !(mcpServer != NULL && mcpServer->isBridgeMode))' \
+      --replace-fail 'if (c64SettingsRunAtari800)' \
+                     'if (c64SettingsRunAtari800 && !(mcpServer != NULL && mcpServer->isBridgeMode))' \
+      --replace-fail 'if (c64SettingsRunNestopia)' \
+                     'if (c64SettingsRunNestopia && !(mcpServer != NULL && mcpServer->isBridgeMode))'
+
+    # Headless mode turns vsync off and nothing else throttles the render loop, so the
+    # bridge redraws its invisible UI as fast as it can (a full core plus Mesa threads).
+    substituteInPlace ../MTEngineSDL/src/Engine/Core/Render/VID_Main.cpp \
+      --replace-fail 'GUI_PostRenderEndFrame();' \
+                     'GUI_PostRenderEndFrame(); if (gHeadlessMode) SYS_Sleep(16);'
+    for d in . ../MTEngineSDL; do
+      git -C $d init -q
+      git -C $d add -A
+      git -C $d -c user.name=nix -c user.email=nix@localhost commit -q -m import
+    done
+  '';
+
   nativeBuildInputs = with pkgs; [
-    pkg-config
-    cmake
-    makeWrapper
     autoPatchelfHook
+    cmake
+    git
+    makeWrapper
+    nasm
+    pkg-config
+    python3
+    wayland-scanner
   ];
 
-  buildInputs = with pkgs; [
-    SDL2
-    gtk3
-    glew
-    sndio
-    dbus
-    alsa-lib
+  buildInputs =
+    with pkgs;
+    [
+      freetype
+      glew
+      gtk3
+      sndio
+      zlib
+      vulkan-headers
+    ]
+    ++ sdlRuntimeLibs;
+
+  runtimeDependencies = sdlRuntimeLibs;
+  # Optional SDL3 dlopen targets listed in its .note.dlopen, not available in nixpkgs.
+  autoPatchelfIgnoreMissingDeps = [
+    "libsteam_api.so"
+    "libGLES_CM.so.1"
   ];
+
+  dontUseCmakeConfigure = true;
+
+  buildPhase = ''
+    runHook preBuild
+
+    export HOME=$TMPDIR
+    export MTENGINE_BUILD_ROOT=$TMPDIR/mtengine
+    export MT_BUILD_JOBS=$NIX_BUILD_CORES
+    mkdir -p $MTENGINE_BUILD_ROOT/_deps/work/jpeg/downloads
+    cp ${libjpeg-turbo-src} $MTENGINE_BUILD_ROOT/_deps/work/jpeg/downloads/libjpeg-turbo-3.2.0.tar.gz
+
+    bash ./build-linux.sh --release --logs off --symbols off
+
+    runHook postBuild
+  '';
 
   installPhase = ''
     runHook preInstall
-
-    mkdir -p $out/bin
-    cp ./retrodebugger $out/bin
-
+    install -Dm755 build/retrodebugger $out/bin/retrodebugger
     runHook postInstall
   '';
 
   postFixup = ''
-    wrapProgram $out/bin/retrodebugger --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.zenity ]}
+    wrapProgram $out/bin/retrodebugger --prefix PATH : ${lib.makeBinPath [ pkgs.zenity ]}
   '';
 
-  meta = with pkgs.lib; {
+  meta = with lib; {
+    mainProgram = "retrodebugger";
     description = "A multiplatform debugger APIs host for retro computers: C64 (Vice), Atari800 and NES (NestopiaUE).";
     homepage = "https://github.com/slajerek/RetroDebugger";
     license = licenses.gpl3;

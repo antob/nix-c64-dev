@@ -8,7 +8,9 @@ Status: Phases 1 to 5 done, open items under Phase 5 result. Sources inspected 2
 2. The vice-mcp fork is acceptable.
 3. Skills and MCP config per project, via the template.
 4. direnv is used.
-5. RetroDebugger tracks the `devel` branch.
+5. RetroDebugger tracks the `devel` branch. Since 2026-11-29 it is the only RetroDebugger
+   build: the master build was dropped and `retrodebugger-devel` renamed to `retrodebugger`
+   (package and binary). Older notes below still use the old names.
 6. No container. pi-automode is the guard.
 7. just instead of make: the template has a `justfile`, cp40y's Makefile gets converted.
 8. Plain `mkShell` instead of devenv (confirmed). devenv in cp40y only uses
@@ -345,15 +347,15 @@ Done (2026-11-28):
 - The skill is a separate derivation built from `retrodebugger.src` instead of
   `postInstall`, so it does not force a RetroDebugger rebuild. Upstream's sibling docs
   (`drive1541.md` etc., devel only) are linked by relative path from the skill, so they are
-  installed next to `SKILL.md`, not under `references/`. Currently built from master, which
-  only has the skill file.
+  installed next to `SKILL.md`, not under `references/`. Now built from the devel source
+  (initially from master, which only had the skill file).
 
 ### Phase 1b: RetroDebugger `devel`
 
-Done (2026-11-28) as a separate package `retrodebugger-devel` with binary
-`retrodebugger-devel`; master stays as `retrodebugger`. Both are in the dev shell. Phase 3's
-`.pi/mcp.json` must use `retrodebugger-devel --mcp-live`. `retrodebugger-skill` is built from
-the devel source. Build notes are in `AGENTS.md` (RetroDebugger devel). Verified: no
+Done (2026-11-28) as a separate package `retrodebugger-devel`. On 2026-11-29 the master
+build was dropped and the package and binary renamed to `retrodebugger`. Phase 3's
+`.pi/mcp.json` uses the `retrodebugger-mcp-live` wrapper. `retrodebugger-skill` is built from
+the devel source. Build notes are in `AGENTS.md` (RetroDebugger). Verified: no
 missing libraries, `--mcp-headless` lists 53 tools including the devel ones. GUI and
 `--mcp-live` not tested yet (Phase 5).
 
@@ -466,8 +468,7 @@ Done. All five packages build and are in the dev shell:
   {
     "mcpServers": {
       "retrodebugger": {
-        "command": "retrodebugger-devel",
-        "args": ["--mcp-live"],
+        "command": "retrodebugger-mcp-live",
         "exposure": "codemode",
         "description": "Live RetroDebugger (C64 VICE core): pause, step, breakpoints, memory, screenshots"
       },
@@ -507,11 +508,11 @@ the plan above:
   `regenerator2000-skills` point at directories that contain the skill directories, so pi
   discovers each skill under its own name. `c64ref` as planned. The shellHook only runs
   when `.pi/settings.json` exists in `$PWD`, so `nix develop` elsewhere creates nothing.
-- `.pi/mcp.json` uses `retrodebugger-devel --mcp-live`. Regenerator 2000 HTTP :3000 is
+- `.pi/mcp.json` uses `retrodebugger-mcp-live`. Regenerator 2000 HTTP :3000 is
   confirmed (Phase 2).
 - `.envrc` is just `use flake`; nix-direnv is installed globally and already watches
   `flake.nix`/`flake.lock`.
-- justfile: `debug` uses `retrodebugger-devel` (`-wait 2500 -symbols build/main.vs
+- justfile: `debug` uses `retrodebugger` (`-wait 2500 -symbols build/main.vs
   -debuginfo build/main.dbg`), and `rd` is an alias of it. The WebSockets server is a saved
   GUI setting with no CLI flag (`RunDebuggerServerWebSockets`, port 3563), so a separate
   recipe would be identical. cp40y's `-layout 10` (c64debugger 0.64) is dropped.

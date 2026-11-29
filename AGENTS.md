@@ -19,7 +19,6 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `png2prg` | `staD020/png2prg` tag | `buildGoModule`, no licence upstream, so `unfree` and listed in `allowUnfreePredicate` |
 | `regenerator2000` | `ricardoquesada/regenerator2000` tag | `buildRustPackage`, tests run. `--verify` calls `64tass`, `acme`, `cl65`, or `java -jar $KICKASS_JAR` |
 | `regenerator2000-skills` | `ricardoquesada/regenerator2000-template` commit | `.agent/skills` to `skills/`, `.agent/agents` to `agents/` (the program skill delegates to that subagent) |
-| `retrodebugger` | `slajerek/RetroDebugger` + `MTEngineSDL` + `uSockets` | see below |
 | `spindle` | linusakesson.net zip | needs `xa` |
 | `unp64` | `ricardoquesada/unp64` tag | make in `src/`. `log.c` patched for `-Werror=format-security`. No licence upstream, so `unfree` |
 | `vice-mcp` | `barryw/vice-mcp` tag | `vice.overrideAttrs`, `sourceRoot = source/vice`, `--enable-mcp-server` with libmicrohttpd, GTK3 UI only. Every binary renamed to `<name>-mcp` (symlinks re-pointed) so stock `vice` stays in the dev shell |
@@ -30,9 +29,9 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `c64-kb` | `bdgscotland/c64-kb` tag | `docs/` only, to `share/c64-kb` (`C64_KB`, `.c64-dev/c64-kb`), without PNGs and `superpowers/`. The upstream MCP server (Docker, Qdrant, Ollama) is not packaged |
 | `c64ref` | `mist64/c64ref` master commit | source tree in `share/c64ref`, `C64REF` |
 | `retro-archaeology-skills` | `c64cryptoboy/retro-archaeology-skills` main commit | whole tree, scripts made executable for `patchShebangs`. `passthru.python` is the dev shell's Python |
-| `retrodebugger-devel` | `slajerek/RetroDebugger` + `MTEngineSDL`, both `devel` | see below. Binary `retrodebugger-devel` |
-| `retrodebugger-mcp-live` | `writeShellApplication` | runs `retrodebugger-devel --mcp-live` with `MT_SETTINGS_DIR` (MTEngineSDL's settings folder override) and `XDG_CACHE_HOME` (logs) under `$XDG_RUNTIME_DIR/retrodebugger-mcp-live`. Otherwise the bridge rewrites `~/.RetroDebugger` while a GUI may be running and adds a log file to `~/.cache/MTEngine` per pi session. Used as the template's mcp.json command |
-| `retrodebugger-skill` | `retrodebugger-devel.src` | `docs/mcp/*.md` with frontmatter added and a "Notes for nix-c64-dev projects" section appended (async steps, sequencing in codemode, integer addresses, labels from `build/main.vs`). Separate so it does not rebuild RetroDebugger |
+| `retrodebugger` | `slajerek/RetroDebugger` + `MTEngineSDL`, both `devel` branch | see below |
+| `retrodebugger-mcp-live` | `writeShellApplication` | runs `retrodebugger --mcp-live` with `MT_SETTINGS_DIR` (MTEngineSDL's settings folder override) and `XDG_CACHE_HOME` (logs) under `$XDG_RUNTIME_DIR/retrodebugger-mcp-live`. Otherwise the bridge rewrites `~/.RetroDebugger` while a GUI may be running and adds a log file to `~/.cache/MTEngine` per pi session. Used as the template's mcp.json command |
+| `retrodebugger-skill` | `retrodebugger.src` | `docs/mcp/*.md` with frontmatter added and a "Notes for nix-c64-dev projects" section appended (async steps, sequencing in codemode, integer addresses, labels from `build/main.vs`). Separate so it does not rebuild RetroDebugger |
 
 ## Commands
 
@@ -60,37 +59,17 @@ nix develop --override-input c64-dev path:$HOME/Projects/C64/nix-c64-dev -c just
 
 ## RetroDebugger
 
-`tools/retrodebugger.nix` builds three derivations, mirroring upstream `build-linux.sh`:
-
-1. `usockets`: static `uSockets.a`.
-2. `mtengine` (MTEngineSDL): built with cmake. The whole source and build tree are copied to `$out`, because RetroDebugger's CMakeLists expects `../MTEngineSDL/` next to it.
-3. RetroDebugger: `unpackPhase` lays out `./MTEngineSDL` and `./RetroDebugger` side by side.
-
-Things learned during the 1.0 upgrade:
-
-- Both repos track `master` commits, not tags. `v1.0.0` references `src/Plugins/FlameTiles`, which was never committed. MTEngineSDL `v3.18` lacks `src/Embedded/Fonts`. Check upstream tags before switching back to one.
-- RetroDebugger and MTEngineSDL must be from roughly the same date. RetroDebugger uses engine headers and classes (for example `CTestSuite`) that change between versions.
-- MTEngineSDL needs `fetchSubmodules = true`. RetroDebugger links `libllama_cpp.a` and `libftxui.a` unconditionally, so llama.cpp and FTXUI cannot be disabled.
-- MTEngineSDL `cmakeFlags`:
-  - `-DMT_ENABLE_MBEDTLS=OFF`, as upstream's build script does.
-  - `-DMT_GGML_NATIVE=OFF` so the build does not depend on the build machine's CPU.
-  - `-DGGML_OPENMP=OFF` because RetroDebugger's link line does not include libgomp.
-- Upstream uses `gcc13Stdenv`. Upstream commits mention fixes for GCC 13+, so check them when a build fails on compiler errors.
-- `sysprof-capture-4 not found` warnings from pkg-config are harmless.
-- Useful upstream sources: `build-linux.sh` (build order and cmake flags), `CMakeLists.txt` `target_link_libraries(retrodebugger ...)` (which engine archives are required), MTEngineSDL `.gitmodules`.
-
-## RetroDebugger devel
-
-`tools/retrodebugger-devel.nix` is one derivation. The devel branch uses MTEngineSDL's app-build driver instead of the master build:
+`tools/retrodebugger.nix` builds the `devel` branch (the master build was dropped on 2026-11-29; devel has the MCP timeline, last-access, disk and 1541 drive tools). It is one derivation that runs MTEngineSDL's app-build driver:
 
 - RetroDebugger `build-linux.sh` execs `MTEngineSDL/tools/appbuild/app-build-linux.sh`. It resolves capabilities from RetroDebugger's `mtengine.caps` with `tools/mtcaps/mtcaps.py`, builds the dependencies (vendored SDL3 and uSockets, libjpeg-turbo) and the engine under `MTENGINE_BUILD_ROOT`, then the app. The derivation runs the stub unchanged with `--release --logs off --symbols off`.
-- `MTENGINE_REF` is `origin/devel`. Bump RetroDebugger and MTEngineSDL `devel` together.
+- `MTENGINE_REF` is `origin/devel`. Bump RetroDebugger and MTEngineSDL `devel` together; RetroDebugger uses engine headers and classes that change between versions. Upstream release tags have not built in the past (missing files), so check before switching to one.
+- Upstream uses `gcc13Stdenv`; so does the derivation. Upstream commits mention fixes for GCC 13+, so check them when a build fails on compiler errors.
 - The capability set turns off llama.cpp, mbedTLS, FTXUI and ffmpeg, so no submodules are fetched.
 - mtcaps and the driver call git for the engine revision, so `postPatch` makes both trees single-commit repos.
 - libjpeg-turbo is downloaded by `platform/Linux/build-jpeg.sh`. It is prefetched and copied to `$MTENGINE_BUILD_ROOT/_deps/work/jpeg/downloads/`. Take the version and SHA-256 from that script when bumping.
 - uSockets is built with `-flto`; plain `ar` from nixpkgs does not load the LTO plugin, so `build-usockets.sh` is patched to `make AR=gcc-ar`. Symptom without it: undefined `us_*` references at the final link.
 - SDL3 is static with `SDL_DEPS_SHARED` on, so it dlopens X11, Wayland, PulseAudio and others. These are in `runtimeDependencies` so autoPatchelf adds them to the RPATH. SDL3's `.note.dlopen` also lists `libsteam_api.so` and `libGLES_CM.so.1`, which are ignored.
-- Quick check without a window: pipe `initialize`, `notifications/initialized` and `tools/list` JSON-RPC lines into `retrodebugger-devel --mcp-headless`.
+- Quick check without a window: pipe `initialize`, `notifications/initialized` and `tools/list` JSON-RPC lines into `retrodebugger --mcp-headless`.
 - Two patches for the `--mcp-live` bridge, which upstream starts as a full headless app: `CViewC64.cpp` skips the emulation threads in bridge mode, and MTEngineSDL's `VID_RenderLoop` sleeps 16 ms per frame when `gHeadlessMode` (headless turns vsync off and nothing else throttles the loop). Bridge CPU went from about 135 % to 5-7 %; call latency stayed at 0.1-0.2 ms. Memory stays around 2.2 GB because the emulator cores are still initialised. Measure with a per-thread sample of `/proc/<pid>/task/*/stat`.
 
 ### Testing the MCP servers without a display

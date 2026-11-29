@@ -17,10 +17,9 @@ Some C64 development tools in a Nix flake
 - Regenerator 2000 1.0.0-beta0 (interactive 6502 disassembler with MCP server)
 - Regenerator 2000 skills (`regenerator2000-skills`, from regenerator2000-template), git 2026-11-14
 - retro-archaeology-skills (agent skills for 6502/C64 reverse engineering), git 2026-11-22
-- RetroDebugger v1.0.0 (master, `retrodebugger`)
-- RetroDebugger devel 2026-11-04 (`retrodebugger-devel`, binary `retrodebugger-devel`, extra MCP tools: timeline, memory last access, disk and 1541 drive)
-- RetroDebugger MCP skill (`retrodebugger-skill`, from the devel source)
-- `retrodebugger-mcp-live`: starts the devel `--mcp-live` bridge with its settings and logs under `$XDG_RUNTIME_DIR`, so pi sessions do not rewrite `~/.RetroDebugger` or add logs to `~/.cache/MTEngine`
+- RetroDebugger devel branch 2026-11-04 (`retrodebugger`, with the MCP timeline, memory last access, disk and 1541 drive tools; bridge mode patched to stay light)
+- RetroDebugger MCP skill (`retrodebugger-skill`, from the RetroDebugger source, with nix-c64-dev notes)
+- `retrodebugger-mcp-live`: starts the RetroDebugger `--mcp-live` bridge with its settings and logs under `$XDG_RUNTIME_DIR`, so pi sessions do not rewrite `~/.RetroDebugger` or add logs to `~/.cache/MTEngine`
 - Spindle 3.1
 - unp64 2.43 (generic C64 unpacker; no upstream licence, marked unfree)
 - vice-mcp 4.0.0 (VICE 3.10 with an MCP server; binaries have a `-mcp` suffix, e.g. `x64sc-mcp -mcpserver`)
@@ -54,9 +53,9 @@ on every entry.
 ## Working with the agent
 
 1. Start the emulators the agent should use, from the project shell:
-   - `just debug` (alias `rd`): RetroDebugger devel with labels and debug info. Enable
+   - `just debug` (alias `rd`): RetroDebugger with labels and debug info. Enable
      "WebSockets debugger server" in its Settings menu once; the `retrodebugger` MCP entry
-     (`retrodebugger-mcp-live`, a wrapper around `retrodebugger-devel --mcp-live`) bridges to it.
+     (`retrodebugger-mcp-live`, a wrapper around `retrodebugger --mcp-live`) bridges to it.
    - `just vice-mcp`: `x64sc-mcp` with the MCP server on 127.0.0.1:6520. The agent loads labels
      with `vice_symbols_load`.
    - `just r2000 <file>`: Regenerator 2000 TUI on a binary, MCP server on 127.0.0.1:3000.

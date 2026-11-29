@@ -49,13 +49,13 @@ run-disk: disk
 
 # RetroDebugger GUI with labels and debug info, for you and the agent
 debug: build
-    setsid -f retrodebugger-devel {{ rd_flags }} -prg '{{ root / prg }}' -autojmp > {{ build_dir }}/retrodebugger.log 2>&1
+    setsid -f retrodebugger {{ rd_flags }} -prg '{{ root / prg }}' -autojmp > {{ build_dir }}/retrodebugger.log 2>&1
 
 alias rd := debug
 
 # RetroDebugger on the D64
 debug-disk: disk
-    setsid -f retrodebugger-devel {{ rd_flags }} -d64 '{{ root / d64 }}' -autorundisk > {{ build_dir }}/retrodebugger.log 2>&1
+    setsid -f retrodebugger {{ rd_flags }} -d64 '{{ root / d64 }}' -autorundisk > {{ build_dir }}/retrodebugger.log 2>&1
 
 # No -moncommands: it opens the monitor at startup, which stops the machine before autostart.
 # The agent loads build/main.vs with vice_symbols_load instead.
