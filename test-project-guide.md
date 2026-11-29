@@ -1,6 +1,6 @@
 # Test project: agent-built intro
 
-Status (2026-11-29): phases A to D passed, bridge CPU fixed. Next: phase E. A new
+Status (2026-11-29): phases A to E passed (E with findings), bridge CPU fixed. Next: phase F (optional). A new
 session starts at "Resume here" below.
 
 Goal: exercise the whole setup on a fresh project before converting cp40y. Work through
@@ -296,3 +296,31 @@ Findings:
   `vice_memory_read`, the `sprite_number` parameter, and that screenshots must be viewed in a
   later step (done); in `retrodebugger-skill`, note `retro_machine_state`
   needs `platform`.
+
+### Phase E (2026-11-29): pass with findings
+
+`just release` and `just unpack build/demo.prg` worked (Exomizer v3.02+, entry $080d,
+saved $0800-$098e). The unpacked file equals `build/main.prg` byte for byte after dropping
+unp64's extra `$00` pad byte at $0800 (checked with `cmp`). The agent classified every block
+correctly, labelled the IRQ handler (`irq_handler` $0865, ends `jmp $EA31`), `sine_table`
+($08E1, 64 entries, formula 110 + 30*sin, truncated) and `sprite_ball` ($0940), plus the
+variables, text, colour and line tables. It missed the timing rationale in the source
+(BAR_START 120 off badlines, colour loaded before the wait, sprite moved after the bars), the
+`irq_exit` label, and the right-border note; it mislabelled the pad byte as program.
+
+Findings:
+- `unpack` leaves `demo.prg.080e` (unp64 appends the entry address). Regenerator 2000
+  rejects the extension ("Unsupported file extension: .080e"). Test workaround: copy to
+  `analysis/demo-unpacked.prg`. The template recipe now renames the output to
+  `<name>-unpacked.prg`.
+- Regenerator 2000 defaults the entry point to the origin ($0800), not the SYS target
+  ($080E), so the Import Context Setup dialog needs the entry changed by hand (could be
+  documented in the `just unpack`/`r2000` notes).
+- The `r2000_*` tools were not available in the pi session although the TUI listened on
+  :3000. The agent worked around it with raw HTTP calls through a helper at `/tmp/r2k/r2k.sh`.
+  Cause not established: the TUI was probably started after pi (pi reports the server
+  failed at session start and `/mcp` has to reconnect), or the server was up but the
+  confirm dialog was still open. Check next time with `pi mcp list` before the prompt.
+- `r2000_save_project` failed with "No active project path"; the project must be saved from
+  the TUI (a project file path is needed for the MCP call).
+- Which r2000 / retro-archaeology skills were read is not reported. Ask the agent.
