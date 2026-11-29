@@ -11,7 +11,7 @@ the MCP commands resolve.
   Emulators started by `just` log to `build/vice.log`, `build/vice-mcp.log` and `build/retrodebugger.log`; read them when an emulator misbehaves.
 - `skills/`: project-specific agent skills.
 - `originals/`: unmodified input binaries and disk images, when reverse engineering. Read only.
-- `analysis/`: everything derived from `originals/` (unpacked files, disassembly, notes).
+- `analysis/`: everything derived from `originals/` (unpacked files, disassembly, notes). The `.regen2000proj` and exported `.asm` are tracked; `*.prg` and `*.prg.*` binaries are gitignored (regenerate with `just unpack`).
 - `.c64-dev/`: symlinks into the Nix store (shared skills, c64ref, c64-kb, docs), refreshed on shell entry. Not tracked, do not edit.
 
 ## Commands

@@ -3,3 +3,5 @@
 .c64-dev/
 build/
 result
+analysis/*.prg
+analysis/*.prg.*
