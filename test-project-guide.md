@@ -1,6 +1,6 @@
 # Test project: agent-built intro
 
-Status (2026-11-29): phases A to E passed (E with findings), bridge CPU fixed. Next: phase F (optional). A new
+Status (2026-11-29): phases A to E passed (E with findings), bridge CPU fixed. phase E re-run with KickAssembler export passed. Next: phase F (optional). A new
 session starts at "Resume here" below.
 
 Goal: exercise the whole setup on a fresh project before converting cp40y. Work through
@@ -331,3 +331,31 @@ Findings:
 - `r2000_save_project` failed with "No active project path"; the project must be saved from
   the TUI (a project file path is needed for the MCP call).
 - Which r2000 / retro-archaeology skills were read is not reported. Ask the agent.
+
+### Phase E re-run with KickAssembler export (2026-11-29): pass
+
+Same analysis as the first run, plus `analysis/demo-unpacked.asm`. The agent reported that it
+assembled with `kickass` and matched `analysis/demo-unpacked.prg` byte for byte (cmp clean,
+same sha256) on the first assembly, and read `src/` only afterwards. I did not repeat the
+assembly (no kickass or java outside the dev shell); the exported source starts with the
+`$00` pad byte under `*=$0800`, which is consistent. Skipped steps and misses as in the
+first run: timing rationale, `irq_exit`, unnamed constants (`#$25`, `#<X_WRAP`,
+`BAR_START-1`, `BAR_END`), `xlo`/`xhi` as one word, pad byte commented as program.
+
+Findings:
+- The r2000 MCP server has no export tool, and `r2000_save_project` fails without a project
+  path. Route that worked: save the project from the TUI (File, Save As), then
+  `regenerator2000 --headless --assembler kick --export_asm <file>.asm <project>`. The agent
+  asked the user to save after finding this out; the prompt should say it up front.
+- Save As resolves the filename against the dialog's directory. Typing
+  `analysis/demo-unpacked.regen2000proj` gave `analysis/analysis/...` and "No such file or
+  directory". Use the bare file name.
+- The r2000 tools were available as MCP tools this time (no raw HTTP workaround noted);
+  confirm from the session if it matters.
+- Exported source keeps the built-in `KERNAL_KEY` for $EA31 and writes the title as
+  `screencode_mixed` text; bytes identical to the source's `screencode_upper`.
+- agent-test still had the old `unpack` recipe (`demo.prg.080e` re-created at 13:15); it
+  picks up the rename after a push, `nix flake update c64-dev` and `direnv reload`.
+- Possible follow-up (option 2 or 3 from the earlier discussion): a `just reassemble`
+  recipe for the roundtrip check, and the save-then-headless-export steps in the template
+  AGENTS.md or a skill.
