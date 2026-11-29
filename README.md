@@ -80,5 +80,8 @@ on every entry.
 ## Updating
 
 - In a project: `nix flake update c64-dev`. `.c64-dev/` is re-linked on the next shell entry.
-- Template changes do not propagate. Run `nix flake init -t github:antob/nix-c64-dev` in a
-  scratch directory and diff, or copy the changed files.
+- Template files (`justfile`, `AGENTS.md`, `.pi/`, `.envrc`, `.gitignore`, `flake.nix`) are
+  copies and do not update by themselves. After `nix flake update c64-dev`, run
+  `c64-dev-sync` in the project: it shows a diff per file and asks before overwriting.
+  `c64-dev-sync --check` only lists differences (exit 1 on drift), `--yes` overwrites all.
+  `src/` and `skills/` are never touched. Review the result with `git diff`.

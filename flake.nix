@@ -29,6 +29,10 @@
       in
       {
         packages = {
+          c64-dev-sync = import ./tools/c64-dev-sync.nix {
+            inherit pkgs;
+            template = ./templates/default;
+          };
           c64-dev-skills = import ./tools/c64-dev-skills.nix { inherit pkgs; };
           c64-docs = import ./tools/c64-docs.nix { inherit pkgs; };
           c64-kb = import ./tools/c64-kb.nix { inherit pkgs; };
@@ -61,6 +65,7 @@
           # bitmap2spr propagates.
           packages = [
             p.retro-archaeology-skills.python
+            p.c64-dev-sync
             p.bitmap2spr
             p.dali
             p.exomizer
