@@ -90,6 +90,7 @@
           C64REF = "${p.c64ref}/share/c64ref";
           C64_DOCS = "${p.c64-docs}/share/c64-docs";
           C64_KB = "${p.c64-kb}/share/c64-kb";
+          PI_AUTOMODE_SETTINGS_JSON = import ./tools/automode-rules.nix;
 
           # Projects from the template reference the skills through .c64-dev/
           # (see .pi/settings.json). Store paths change on update, so the links are

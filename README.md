@@ -32,6 +32,11 @@ xa 2.4.1, cc1541 4.2, sidplayfp 3.2.3, JRE 21, just, and Python 3 with Pillow, m
 
 Environment: `KICKASS_JAR`, `C64_ROM_DIR`, `C64REF`, `C64_DOCS`, `C64_KB`, and `MANPATH` with the 6502 man pages.
 
+It also sets `PI_AUTOMODE_SETTINGS_JSON` with pi-automode `permissions.allow` rules for the
+`vice` and `retrodebugger` MCP tools (inspection, pause, step, breakpoints, watches; no memory
+writes, no machine reset). They apply only to Pi sessions started in the shell. Edit
+`tools/automode-rules.nix` to change them.
+
 ## New project
 
 ```sh
