@@ -56,7 +56,8 @@ rendering it with the `c64-live-helpers` skill's `screen-text.py` is cheaper tha
 
 A hit checkpoint pauses the machine (`vice_ping` reports `paused`). Resume explicitly when
 done inspecting. Do not poll emulator state in loops: each MCP call can take about a second
-when a permission guard reviews it.
+when a permission guard reviews it. Catch an event with a label breakpoint set before it
+happens, then read once.
 
 Sequence dependent emulator calls (for either emulator) inside one `codemode` script, not as
 separate tool calls in one turn: pi runs those in parallel, so a read can overtake the run

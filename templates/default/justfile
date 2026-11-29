@@ -77,6 +77,15 @@ unpack file *args:
     cd analysis && unp64 {{ file_name(file) }} {{ args }}
     cd analysis && for u in {{ file_name(file) }}.*; do [ -e "$u" ] && mv -f "$u" "{{ file_stem(file) }}-unpacked.prg" && echo "unpacked: analysis/{{ file_stem(file) }}-unpacked.prg (unp64 entry ${u##*.})"; done; true
 
+# Export a saved Regenerator 2000 project as KickAssembler source next to it. The project has
+# to be saved from the TUI first (File, Save As); the MCP server cannot save or export.
+export-asm project:
+    regenerator2000 --headless --assembler kick --export_asm {{ without_extension(project) }}.asm {{ project }}
+
+# Roundtrip check: export, assemble with KickAssembler, diff against the original binary
+verify-export project:
+    regenerator2000 --verify --assembler kick {{ project }}
+
 # Crunched release PRG and D64
 release:
     mkdir -p {{ build_dir }}

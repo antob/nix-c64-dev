@@ -24,6 +24,7 @@ the MCP commands resolve.
 - `just vice-mcp`: VICE with its MCP server on :6520. Load labels with `vice_symbols_load` (absolute path of `build/main.vs`) after each build.
 - `just r2000 <file>`: Regenerator 2000 on a binary, MCP server on :3000.
 - `just unpack <file>`: unp64 on a copy in `analysis/`, result `analysis/<name>-unpacked.prg`.
+- `just export-asm <project>`: KickAssembler source from a saved `.regen2000proj`. `just verify-export <project>`: export, assemble and diff against the original binary.
 - `just disk`, `just release`, `just clean`.
 
 The user starts the emulators. If an MCP server is disconnected, ask the user to start it
@@ -33,7 +34,7 @@ rather than launching GUI programs yourself.
 
 - RetroDebugger (`retrodebugger` MCP): "who last wrote this byte" (`retro_memory_last_access`), rewinding (`retro_timeline`), 1541 drive CPU and DOS status, the user watching memory and code maps.
 - VICE (`vice` MCP): VIC-II, SID and CIA state, loading symbols at runtime, coverage, frame stepping, full keyboard matrix, `.vsf` snapshots used by the graphics extraction skill.
-- Regenerator 2000 (`regenerator2000` MCP): a persistent, editable disassembly (blocks, labels, comments, xrefs) and export back to assembler source.
+- Regenerator 2000 (`regenerator2000` MCP): a persistent, editable disassembly (blocks, labels, comments, xrefs). The MCP server has no export tool and cannot save without a project path: ask the user to save the project from the TUI (File, Save As, bare file name, it lands in the dialog's directory), then run `just export-asm` and `just verify-export`. In the TUI's Import Context Setup dialog the entry point defaults to the origin; for a BASIC stub it is the SYS target.
 - Offline first: disassembly, decoding and unpacking with the skills and tools before live questions. MCP round trips are slow.
 
 ## Reference

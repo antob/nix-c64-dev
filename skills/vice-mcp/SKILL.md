@@ -12,7 +12,8 @@ names use underscores (`vice_frame_advance`); barryw's README spells them with d
 
 ## Conventions
 
-- Addresses are strings: a number, `"$d020"`, `"0xd020"`, or a loaded label name.
+- Addresses are strings: `"$d020"` or a loaded label name. A bare number is looked up as a
+  symbol and fails.
 - `vice_ping` returns `execution: running` or `execution: paused`. A hit checkpoint, a
   finished `vice_run_until` and `vice_execution_pause` all report `paused`; there is no
   `stopped`.
@@ -22,6 +23,11 @@ names use underscores (`vice_frame_advance`); barryw's README spells them with d
 - Do not poll in a loop. After a run with a checkpoint or `vice_run_until`, wait briefly and
   check `vice_ping` once (a second time at most). If it still reports `running`, the target
   is not being reached: inspect the code or the checkpoint instead of polling.
+- To catch an event (start-up code, a music routine, an IRQ phase), put a label checkpoint
+  on it before the event happens (before `vice_autostart` or a reset with `run_after` false),
+  then read state once per hit. Hundreds of timed samples can still miss the event and cost
+  a lot of calls. To watch a value change over time, take a handful of samples in one
+  `codemode` script with a sleep between them, not a loop of 1000 reads.
 - Put dependent steps (run, wait, read) in one `codemode` script, where each `await`
   finishes before the next starts. pi runs the tool calls of one assistant message in
   parallel, so a separate `bash` sleep between them orders nothing, and a fast read can

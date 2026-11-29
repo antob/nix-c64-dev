@@ -381,3 +381,14 @@ Findings:
   or reset with `run_after` false.
 - Frequencies assume a PAL clock; on NTSC the notes are slightly flat.
 - Sound quality is only confirmed by the user's ear, not by the agent (it did not listen).
+
+### Follow-ups done after phase F
+
+- vice-mcp and c64-dev-loop skills: catch events with a label breakpoint set before they
+  happen instead of polling; address rule corrected (string, a bare number fails).
+- Template: `just export-asm <project>` and `just verify-export <project>` (Regenerator
+  2000's own `--verify`: export, assemble, diff), AGENTS.md notes on saving the project from
+  the TUI, the entry point default, and the missing export tool. `export-asm` was run
+  against the phase E project (works). `verify-export` is untested (needs java and
+  `KICKASS_JAR` from the dev shell).
+- Not done: the `c64-reverse` skill (option 3), pending how the prompt-only run behaves.

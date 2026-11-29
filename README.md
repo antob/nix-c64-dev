@@ -64,6 +64,8 @@ on every entry.
    - `just vice-mcp`: `x64sc-mcp` with the MCP server on 127.0.0.1:6520. The agent loads labels
      with `vice_symbols_load`.
    - `just r2000 <file>`: Regenerator 2000 TUI on a binary, MCP server on 127.0.0.1:3000.
+   - `just export-asm <project>` / `just verify-export <project>`: KickAssembler source from a
+     `.regen2000proj` saved in the TUI, and the export-assemble-diff roundtrip check.
    RetroDebugger's WebSockets server listens on all network interfaces while enabled.
 2. Start `pi` in the project directory, inside the dev shell. Servers that are not running
    show as disconnected and reconnect on the next call; `/mcp` toggles them per session.
