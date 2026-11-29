@@ -69,10 +69,13 @@ r2000 file:
     regenerator2000 --mcp-server {{ file }}
 
 # Unpack a crunched PRG with unp64. Works on a copy in analysis/.
+# unp64 names the result <file>.<entry address>; it is renamed to <name>-unpacked.prg because
+# Regenerator 2000 only accepts known extensions.
 unpack file *args:
     mkdir -p analysis
     cp -n {{ file }} analysis/
     cd analysis && unp64 {{ file_name(file) }} {{ args }}
+    cd analysis && for u in {{ file_name(file) }}.*; do [ -e "$u" ] && mv -f "$u" "{{ file_stem(file) }}-unpacked.prg" && echo "unpacked: analysis/{{ file_stem(file) }}-unpacked.prg (unp64 entry ${u##*.})"; done; true
 
 # Crunched release PRG and D64
 release:

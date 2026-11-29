@@ -23,7 +23,7 @@ the MCP commands resolve.
 - `just debug` (alias `rd`): RetroDebugger with labels and debug info. The `retrodebugger` MCP server connects to it.
 - `just vice-mcp`: VICE with its MCP server on :6520. Load labels with `vice_symbols_load` (absolute path of `build/main.vs`) after each build.
 - `just r2000 <file>`: Regenerator 2000 on a binary, MCP server on :3000.
-- `just unpack <file>`: unp64 on a copy in `analysis/`.
+- `just unpack <file>`: unp64 on a copy in `analysis/`, result `analysis/<name>-unpacked.prg`.
 - `just disk`, `just release`, `just clean`.
 
 The user starts the emulators. If an MCP server is disconnected, ask the user to start it
