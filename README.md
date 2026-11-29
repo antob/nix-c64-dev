@@ -13,6 +13,7 @@ Some C64 development tools in a Nix flake
 - Dali 0.3.5 from Bitfire v1.2
 - Exomizer 3.1.2 (from nixpkgs)
 - Kick Assembler 5.25
+- kickass_ls 1.1.1 (Kick Assembler language server: diagnostics, hover, document formatting over LSP only; started as `kickass_ls`, tables preconfigured)
 - png2prg 1.12 (PNG to Koala, hires, charset and sprites; no upstream licence, marked unfree)
 - Regenerator 2000 1.0.0-beta0 (interactive 6502 disassembler with MCP server)
 - Regenerator 2000 skills (`regenerator2000-skills`, from regenerator2000-template), git 2026-11-14

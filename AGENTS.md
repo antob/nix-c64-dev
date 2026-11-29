@@ -17,6 +17,7 @@ Nix flake that packages C64 development tools. No application code lives here ex
 | `dali` | `bboxy/bitfire` tag, submodules | builds in `packer/dali`, needs `acme` |
 | `exomizer` | bitbucket zip | |
 | `kickassembler` | `theweb.dk/KickAssembler/KickAssembler.zip` | URL is unversioned. The hash breaks whenever upstream publishes a new release |
+| `kickass-ls` | `cybersorcerer/kickass_ls` tag | `buildGoModule`, no dependencies, builds only the server (`kickass_cl/` is a separate module). Binary renamed from `c64.nvim` to `kickass_ls` and wrapped with `--config-dir $out/share/kickass_ls` (kickass.json, mnemonic.json, c64memory.json). Formatting is LSP only: `textDocument/formatting` over stdio. Known formatter bugs (from source): a lone `{` line loses its brace, `} else {` and multi-line `/* */` are mishandled. Roundtrip-check formatted source by assembling before and after |
 | `png2prg` | `staD020/png2prg` tag | `buildGoModule`, no licence upstream, so `unfree` and listed in `allowUnfreePredicate` |
 | `regenerator2000` | `ricardoquesada/regenerator2000` tag | `buildRustPackage`, tests run. `--verify` calls `64tass`, `acme`, `cl65`, or `java -jar $KICKASS_JAR` |
 | `regenerator2000-skills` | `ricardoquesada/regenerator2000-template` commit | `.agent/skills` to `skills/`, `.agent/agents` to `agents/` (the program skill delegates to that subagent) |

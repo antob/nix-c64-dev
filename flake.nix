@@ -42,6 +42,7 @@
           exomizer = pkgs.exomizer;
           bitmap2spr = import ./tools/bitmap2spr { inherit pkgs; };
           kickassembler = import ./tools/kickassembler.nix { inherit pkgs; };
+          kickass-ls = import ./tools/kickass-ls.nix { inherit pkgs; };
           png2prg = import ./tools/png2prg.nix { inherit pkgs; };
           regenerator2000 = import ./tools/regenerator2000.nix { inherit pkgs; };
           regenerator2000-skills = import ./tools/regenerator2000-skills.nix { inherit pkgs; };
@@ -70,6 +71,7 @@
             p.dali
             p.exomizer
             p.kickassembler
+            p.kickass-ls
             p.png2prg
             p.regenerator2000
             p.retrodebugger
