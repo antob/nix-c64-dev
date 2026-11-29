@@ -1,6 +1,6 @@
 { pkgs }:
 
-pkgs.stdenv.mkDerivation {
+pkgs.stdenv.mkDerivation (finalAttrs: {
   pname = "kickassembler";
   version = "5.25";
 
@@ -23,9 +23,11 @@ pkgs.stdenv.mkDerivation {
         --add-flags "-jar $out/share/java/KickAss.jar"
   '';
 
+  passthru.jar = "${finalAttrs.finalPackage}/share/java/KickAss.jar";
+
   meta = with pkgs.lib; {
     description = "An advanced MOS 65xx assembler combined with a Java Script like script language.";
     license = licenses.mit;
     platforms = platforms.linux;
   };
-}
+})

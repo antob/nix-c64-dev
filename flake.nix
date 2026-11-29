@@ -92,7 +92,7 @@
             just
           ]);
 
-          KICKASS_JAR = "${p.kickassembler}/share/java/KickAss.jar";
+          KICKASS_JAR = p.kickassembler.jar;
           C64_ROM_DIR = "${p.c64-roms}";
           C64REF = "${p.c64ref}/share/c64ref";
           C64_DOCS = "${p.c64-docs}/share/c64-docs";
