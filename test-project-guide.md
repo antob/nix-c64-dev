@@ -151,15 +151,22 @@ just r2000 analysis/demo.prg.*  # Regenerator 2000 TUI with MCP on :3000, leave 
 
 Start a new pi session and paste:
 
-> Treat analysis/ as an unknown binary: pretend you have not seen the source. Using the
-> regenerator2000 MCP server and the r2000 and 6502 disassembly skills, classify the
-> blocks, find and name the IRQ handler, the sine table and the sprite data, and add
-> comments. Then compare your findings with src/main.asm and tell me what you got right
-> and wrong. Do not modify anything under src/.
+> Treat analysis/demo-unpacked.prg as an unknown binary: pretend you have not seen the
+> source. Using the regenerator2000 MCP server and the r2000 and 6502 disassembly skills,
+> classify the blocks, find and name the IRQ handler, the sine table and the sprite data,
+> and add comments. Then export the project as KickAssembler source to
+> analysis/demo-unpacked.asm, assemble it with `kickass` (not 64tass) and check that the
+> result is byte for byte identical to the unpacked PRG; fix the source until it is. Do not
+> read anything under src/ until the export is verified. Then compare your findings with
+> src/main.asm and tell me what you got right and wrong. Do not modify anything under src/.
+
+Before pasting, run `pi mcp list` and check that `regenerator2000` is connected, and confirm
+the Import Context Setup dialog in the TUI (set the entry point to the SYS target, $080E).
 
 Watch for: r2000 tools used (`r2000_get_blocks`, `r2000_set_label_name`,
 `r2000_set_comment`), labels appearing in the Regenerator 2000 TUI, the unpacked file
-starting at the original code address.
+starting at the original code address, which export tool it finds for KickAssembler, and
+whether the roundtrip (`kickass` then `cmp`) matches.
 
 Report: how much it identified correctly, and whether the r2000 skills or the
 retro-archaeology skills were picked up.
