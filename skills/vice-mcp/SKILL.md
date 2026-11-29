@@ -44,7 +44,8 @@ stepOver)`, `vice_run_until(address, cycles)`, `vice_frame_advance(frames)` (fro
 machine), `vice_machine_reset(mode, run_after)` (ask first).
 
 Registers and memory: `vice_registers_get/set`, `vice_memory_read(address, size,
-encoding="hex", bank)`, `vice_memory_write(address, data=[...])`, `vice_memory_fill`,
+encoding="hex", bank)` (`address` is a string: `"$dd00"` or a label; a bare number is
+resolved as a symbol and fails), `vice_memory_write(address, data=[...])`, `vice_memory_fill`,
 `vice_memory_search(start, end, pattern, mask)`, `vice_memory_compare(mode="ranges"|"snapshot")`,
 `vice_memory_banks` (use `bank="ram"` for RAM under the ROMs).
 
@@ -57,13 +58,15 @@ Code: `vice_disassemble(address, count, show_symbols)`, `vice_symbols_load(path)
 or KickAssembler format), `vice_symbols_lookup(name | address)`, `vice_coverage_start`,
 `vice_coverage_stop`, `vice_coverage_read(start, end)` (which addresses executed: code vs data).
 
-Chips: `vice_vicii_get_state`, `vice_sprite_get`, `vice_sprite_inspect(sprite_number)` (ASCII
-render), `vice_sid_get_state`, `vice_cia_get_state(cia)`, and the matching `*_set*` tools
+Chips: `vice_vicii_get_state`, `vice_sprite_get(sprite_number)`, `vice_sprite_inspect(sprite_number)` (ASCII
+render; the parameter is `sprite_number`, not `sprite`), `vice_sid_get_state`, `vice_cia_get_state(cia)`, and the matching `*_set*` tools
 (changes machine state, ask first). `vice_machine_config_get` lists chips and memory map.
 
 Timing: `vice_cycles_stopwatch(action="reset"|"read"|"reset_and_read")`.
 
-Display: `vice_display_screenshot(path, format)` (write a file under `build/` and view it),
+Display: `vice_display_screenshot(path, format)` (the file exists when the call returns; a relative
+`path` resolves against VICE's working directory, the project root; view it in a later
+assistant message, not in parallel with the call),
 `vice_display_get_dimensions`.
 
 Input: `vice_keyboard_type(text)` (`\n` is Return; uppercase ASCII shows as uppercase),

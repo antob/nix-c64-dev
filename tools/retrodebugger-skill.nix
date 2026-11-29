@@ -25,6 +25,7 @@ let
     - There is no tool to look up labels. Labels loaded by `just debug`
       (`-symbols build/main.vs`) replace operand addresses in `retro_disassemble`. For a
       label's address, grep `build/main.vs` (`al C:0837 .irq`).
+    - `retro_machine_state` and the other machine tools need `platform` (`"c64"`).
     - `retro_memory_read` returns base64 in `result.data`.
     - The bridge (`retrodebugger-mcp-live`) connects to the GUI a few seconds after the
       session starts. Until then only `retro_reconnect`, `retro_shutdown` and

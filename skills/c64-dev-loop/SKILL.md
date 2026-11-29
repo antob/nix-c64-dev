@@ -50,7 +50,8 @@ RetroDebugger (`retrodebugger` MCP):
 | Disassembly | `vice_disassemble(show_symbols=true)` | `retro_disassemble(includeLabels=true)` |
 | Screen | `vice_display_screenshot(path=...)` | `retro_screenshot(savePath=...)` |
 
-Save screenshots under `build/` and view the PNG. For text on screen, reading screen RAM and
+Save screenshots under `build/` and view the PNG in a later step, not in parallel with the
+screenshot call. For text on screen, reading screen RAM and
 rendering it with the `c64-live-helpers` skill's `screen-text.py` is cheaper than an image.
 
 A hit checkpoint pauses the machine (`vice_ping` reports `paused`). Resume explicitly when
