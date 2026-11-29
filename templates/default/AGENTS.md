@@ -37,6 +37,16 @@ rather than launching GUI programs yourself.
 - Regenerator 2000 (`regenerator2000` MCP): a persistent, editable disassembly (blocks, labels, comments, xrefs). The MCP server has no export tool and cannot save without a project path: ask the user to save the project from the TUI (File, Save As, bare file name, it lands in the dialog's directory), then run `just export-asm` and `just verify-export`. In the TUI's Import Context Setup dialog the entry point defaults to the origin; for a BASIC stub it is the SYS target.
 - Offline first: disassembly, decoding and unpacking with the skills and tools before live questions. MCP round trips are slow.
 
+## Emulator MCP rules
+
+Read the `vice-mcp` and `c64-dev-loop` skills before the first `vice_*` or `retro_*` call. The rules that cost the most time when skipped:
+
+- Addresses in `vice_*` tools are strings (`"$d020"` or a label). In `retro_*` tools they are integers (`0x0837`). Parameter names differ from what you might guess (`sprite_number`, `platform`): check the tool schema.
+- Put dependent calls (run, wait, read) in one `codemode` script. pi runs the tool calls of one message in parallel. Wait with `await tools.bash({command: "sleep 0.1"})`.
+- `vice_ping` reports `running` or `paused`, never `stopped`. Do not poll in loops: set a label breakpoint before the event, then read once.
+- RetroDebugger steps run asynchronously: wait about 0.1 s after each `retro_step_*`.
+- Ask before reloading `build/main.prg` or resetting the machine.
+
 ## Reference
 
 - `$C64REF` (also `.c64-dev/c64ref`): mist64 c64ref, plain text. Grep it before searching the web. Files under `src/`, several sources per topic (the suffix names the book):

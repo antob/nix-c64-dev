@@ -1,6 +1,6 @@
 ---
 name: vice-mcp
-description: Use the VICE MCP server (vice_* tools, x64sc-mcp on 127.0.0.1:6520) to control and inspect a running C64. Covers execution, breakpoints, memory, VIC-II/SID/CIA state, input, symbols, coverage, snapshots and cycle timing, plus the server's quirks.
+description: Read before calling any vice_* tool (VICE MCP server, x64sc-mcp on 127.0.0.1:6520) to control and inspect a running C64; it holds the parameter formats and sequencing rules the tools do not state. Covers execution, breakpoints, memory, VIC-II/SID/CIA state, input, symbols, coverage, snapshots and cycle timing, plus the server's quirks.
 ---
 
 # VICE MCP server
