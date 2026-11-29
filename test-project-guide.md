@@ -1,6 +1,6 @@
 # Test project: agent-built intro
 
-Status (2026-11-29): phases A to E passed (E with findings), bridge CPU fixed. phase E re-run with KickAssembler export passed. Next: phase F (optional). A new
+Status (2026-11-29): phases A to E passed (E with findings), bridge CPU fixed. phase E re-run with KickAssembler export passed. phase F passed. Next: the Afterwards checklist, then cp40y. A new
 session starts at "Resume here" below.
 
 Goal: exercise the whole setup on a fresh project before converting cp40y. Work through
@@ -359,3 +359,25 @@ Findings:
 - Possible follow-up (option 2 or 3 from the earlier discussion): a `just reassemble`
   recipe for the roundtrip check, and the save-then-headless-export steps in the template
   AGENTS.md or a skill.
+
+### Phase F (2026-11-29): pass
+
+By ear (user): the sound plays at start-up and repeats every few seconds; bars and sprite
+unaffected. Agent report: D4, F4, A4 (SID frequency 5001, 5947, 7493, correct for PAL) on
+voice 1, pulse width $0800, 8 frames per note, repeat after 200 frames of silence (about
+4.4 s). `music_init` runs before `cli`, `music` once per frame at the end of the raster IRQ,
+after the bars and the sprite update. Envelope from the c64-kb pitfalls: AD $05, SR $63,
+test-bit hard restart (gate off at tick 4, AD/SR zeroed at tick 6, TEST at tick 7), write
+order gate, AD, SR. It asked before reloading the PRG (the `c64-dev-loop` rule worked this
+time). `vice_sid_get_state` showed three full arpeggios with the expected frequencies,
+pulse width, volume and gate/AD/SR/TEST sequence; repeat intervals about 4.3 s.
+
+Findings:
+- The agent polled `vice_sid_get_state` about 1,350 times (10 ms each) in a loop, against the
+  "do not poll in loops" rule in the vice-mcp skill. It worked, but a breakpoint on the music
+  routine or one `vice_run_until` plus a few reads would be cheaper.
+- It started polling about 5 s after autostart and missed the start-up arpeggio. To check a
+  start-up event, set a label breakpoint on `music_init` or the first note before autostart,
+  or reset with `run_after` false.
+- Frequencies assume a PAL clock; on NTSC the notes are slightly flat.
+- Sound quality is only confirmed by the user's ear, not by the agent (it did not listen).
