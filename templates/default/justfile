@@ -93,6 +93,7 @@ release:
     exomizer sfx basic -n {{ release_prg }} -o {{ release_prg }}
     cc1541 -n "{{ disk_name }}" -f {{ release_name }} -w {{ release_prg }} {{ release_d64 }}
 
-# Remove build/
+# Remove build/ and the PRG/D64 files in analysis/ (regenerate with just unpack)
 clean:
     rm -rf {{ build_dir }}
+    rm -f analysis/*.prg analysis/*.prg.* analysis/*.d64
