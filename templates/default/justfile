@@ -34,7 +34,7 @@ build:
 
 # D64 with the PRG
 disk: build
-    cc1541 -n "{{ disk_name }}" -f {{ release_name }} -w {{ prg }} {{ d64 }}
+    cc1541 -n "{{ disk_name }}" -f {{ name }} -w {{ prg }} {{ d64 }}
 
 # Run in VICE (no MCP)
 run: build
